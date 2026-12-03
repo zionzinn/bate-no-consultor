@@ -1,0 +1,5 @@
+dados/
+node_modules/
+*.txt
+*.log
+*.bat

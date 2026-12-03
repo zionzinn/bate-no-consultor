@@ -9,7 +9,7 @@ const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
 
-const VERSAO = '0.2';
+const VERSAO = '0.4';
 const PORTA = process.env.PORT || 3000;
 const GH_TOKEN = process.env.GH_TOKEN || '';
 const GH_REPO = process.env.GH_REPO || '';            // ex.: zionzinn/bate-no-consultor-dados
@@ -95,6 +95,12 @@ function quem(req) {
   return db.jogadores[s.id] || null;
 }
 
+/* ---------------- escritório (memória, não grava) ---------------- */
+const visto = new Map();      // id -> ms
+const feed = [];              // {nome, txt, em}
+const ultimoEvt = new Map();  // id -> ms
+function online() { const agora = Date.now(); let n = 0; for (const t of visto.values()) if (agora - t < 90000) n++; return n; }
+
 /* ---------------- http ---------------- */
 let pagina = null, paginaGz = null;
 function lerPagina() { const a = path.join(__dirname, 'public', 'index.html'); pagina = fs.readFileSync(fs.existsSync(a) ? a : path.join(__dirname, 'index.html')); paginaGz = zlib.gzipSync(pagina); }
@@ -152,6 +158,21 @@ const rotas = {
     mudou(); return [200, { ok: true }];
   },
 
+  'GET /api/escritorio': async (req) => {
+    const eu = quem(req); if (eu) visto.set(eu.id, Date.now());
+    const todos = Object.values(db.jogadores).filter(j => j.total > 0).sort((a, b) => b.total - a.total);
+    const top = todos.slice(0, 5).map((j, i) => ({ pos: i + 1, nome: j.nome, total: j.total, nivel: j.nivel, eu: !!(eu && eu.id === j.id) }));
+    let minha = null; if (eu) { const i = todos.findIndex(j => j.id === eu.id); if (i >= 5) minha = { pos: i + 1, nome: eu.nome, total: eu.total, nivel: eu.nivel, eu: true }; }
+    return [200, { top, minha, online: online(), feed: feed.slice(-12).reverse() }];
+  },
+  'POST /api/evento': async (req, b) => {
+    const j = quem(req); if (!j) return [401, { erro: 'sessão' }];
+    const t = Date.now(); if (t - (ultimoEvt.get(j.id) || 0) < 4000) return [200, { ok: false }];
+    ultimoEvt.set(j.id, t); visto.set(j.id, t);
+    const txt = String(b.txt || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (!txt) return [400, { erro: 'vazio' }];
+    feed.push({ nome: j.nome, txt, em: new Date(t).toISOString() }); while (feed.length > 40) feed.shift();
+    return [200, { ok: true }];
+  },
   'GET /api/ranking': async (req) => {
     const eu = quem(req);
     const l = Object.values(db.jogadores).filter(j => j.total > 0).sort((a, b) => b.total - a.total).slice(0, 50)
@@ -185,6 +206,17 @@ const rotas = {
   'GET /api/admin/jogadores': async (req) => {
     const j = quem(req); if (!j || !ehAdmin(j)) return [403, { erro: 'só o Zion' }];
     return [200, { lista: Object.values(db.jogadores).sort((a, b) => a.nome.localeCompare(b.nome)).map(x => ({ id: x.id, nome: x.nome, nivel: x.nivel, total: x.total, em: x.em, semPin: !x.pin })) }];
+  },
+  'GET /api/admin/estatisticas': async (req) => {
+    const j = quem(req); if (!j || !ehAdmin(j)) return [403, { erro: 'só o Zion' }];
+    const porCons = {}, maxSel = {}, quemMais = {}; let tapas = 0, jogadores = 0;
+    for (const x of Object.values(db.jogadores)) {
+      const st = (x.estado && x.estado.st) || {}; if (!x.estado) continue; jogadores++; tapas += +st.taps || 0;
+      for (const [n, v] of Object.entries(st.porCons || {})) { porCons[n] = (porCons[n] || 0) + (+v || 0);
+        if (!quemMais[n] || v > quemMais[n].v) quemMais[n] = { nome: x.nome, v: +v || 0 }; }
+      for (const [n, v] of Object.entries(st.maxSel || {})) maxSel[n] = (maxSel[n] || 0) + (+v || 0);
+    }
+    return [200, { porCons, maxSel, quemMais, tapas, jogadores }];
   },
   'POST /api/admin/zerar-pin': async (req, b) => {
     const j = quem(req); if (!j || !ehAdmin(j)) return [403, { erro: 'só o Zion' }];
