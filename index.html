@@ -1,0 +1,928 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#120f1c"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 fill=%27%23120f1c%27/%3E%3Crect x=%274%27 y=%273%27 width=%278%27 height=%274%27 fill=%27%23feae34%27/%3E%3Crect x=%273%27 y=%276%27 width=%2711%27 height=%272%27 fill=%27%23f77622%27/%3E%3Crect x=%275%27 y=%278%27 width=%276%27 height=%275%27 fill=%27%23e4a672%27/%3E%3C/svg%3E"><title>Bate no Consultor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#120f1c;--ink:#efecf5;--dim:#8b9bb4;--gold:#feae34;--panel:#262b44;--line:#3a4466;color-scheme:dark}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#120f1c;color-scheme:dark}}
+:root[data-theme="light"]{--bg:#120f1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding-block:14px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.topo{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.topo h1{font:700 24px 'Pixelify Sans',ui-monospace,monospace;margin:0;color:var(--gold)}
+.topo span{font-size:12.5px;color:var(--dim)}
+.stage{position:relative;background:#181425;border-radius:6px;padding:6px;display:flex;justify-content:center}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:manipulation;outline:none}
+#ov{position:fixed;inset:0;background:#181425cc;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+#ov[hidden]{display:none!important}
+.jn{background:var(--panel);border:3px solid #181425;box-shadow:inset 0 0 0 2px var(--line),0 6px 0 #0006;border-radius:4px;width:min(520px,100%);max-height:100%;display:flex;flex-direction:column}
+.jt{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:2px solid #181425;background:var(--line)}
+.jt b{font:700 20px 'Pixelify Sans',monospace;color:var(--gold)}
+.x{background:#a22633;color:#fff;border:0;border-bottom:2px solid #3e2731;font:700 18px 'Pixelify Sans',monospace;width:32px;height:30px;border-radius:3px;cursor:pointer}
+.jc{padding:12px 16px 16px;overflow:auto;font-size:14.5px;line-height:1.45}
+.jc p{margin:0 0 10px}.jc h4{font:700 15px 'Pixelify Sans',monospace;color:var(--gold);margin:14px 0 6px}
+.mini{font-size:12.5px;color:var(--dim)}
+.bt{font:700 15px 'Pixelify Sans',monospace;background:var(--gold);color:#3e2731;border:0;border-bottom:3px solid #f77622;border-radius:3px;padding:7px 14px;cursor:pointer;margin-top:6px}
+.bt:disabled{opacity:.5;cursor:default}.bt.perigo{background:#e43b44;color:#fff;border-bottom-color:#a22633}.bt.sec{background:#5a6988;color:#fff;border-bottom-color:#3a4466;margin-top:14px}
+textarea{width:100%;min-height:90px;font:14.5px Inter,sans-serif;background:#181425;color:var(--ink);border:2px solid var(--line);border-radius:3px;padding:8px;resize:vertical}
+.op{display:flex;gap:8px;align-items:center;margin:6px 0;cursor:pointer}
+.tb{width:100%;border-collapse:collapse;font-size:13.5px}.tb td,.tb th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}.tb td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.rk tr.eu td{color:var(--gold)}
+.sg{background:#181425;border:1px solid var(--line);border-radius:3px;padding:8px 10px;margin:6px 0;display:flex;flex-direction:column;gap:3px}
+.sg small{color:var(--dim);font-size:12px}.sg.nova{border-color:var(--gold)}
+.rodape{font-size:12.5px;color:var(--dim);margin-top:8px;display:flex;gap:14px;flex-wrap:wrap}
+.cx{display:block;width:100%;font:16px Inter,sans-serif;background:#181425;color:var(--ink);border:2px solid var(--line);border-radius:3px;padding:8px;margin:3px 0 10px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+</head><body><div class="wrap">
+ <div class="topo"><h1>Bate no Consultor</h1><span>Versão de teste 0.2 · clique no consultor pra bater · Espaço também bate</span></div>
+ <div class="stage"><canvas id="tela" width="320" height="180" tabindex="0" aria-label="Jogo Bate no Consultor"></canvas><div id="ov" hidden></div></div>
+ <div class="rodape"><span id="nuvem">Carregando…</span><span>Ícones no topo: Opções, Ranking, Glossário e Sugestão.</span></div>
+</div>
+<script>
+/* ===== Bate no Consultor: dados e economia (sem tela). Usado pelo jogo e pelo simulador. ===== */
+const ECON={GAIN:1,COMBO_MAX:0.5,CRIT:0.02,CRIT_MULT:5,KILLS:10,BOSS_T:30,FLOOR_T:60,OFFLINE:0.5,OFFLINE_H:8};
+const TIPOS=[
+ {k:'mao',c0:50,d:1,lib:0},{k:'regua',c0:600,d:5,lib:1},{k:'fita',c0:6000,d:35,lib:5},{k:'caixa',c0:50000,d:220,lib:15},
+ {k:'catalogo',c0:400000,d:1300,lib:30},{k:'teclado',c0:3.3e+06,d:8000,lib:50},{k:'celular',c0:2.7e+07,d:48000,lib:75},
+ {k:'ar',c0:2.4e+08,d:300000,lib:100},{k:'trofeu',c0:2.1e+09,d:1.8e6,lib:130},{k:'cadeira',c0:1.9e+10,d:1.1e7,lib:160},
+ {k:'bordado',c0:1.7e+11,d:7e7,lib:190},{k:'tv',c0:1.6e+12,d:4.2e8,lib:220},{k:'fumo',c0:1.6e+13,d:2.8e9,lib:250}];
+const EQUIPE=[
+ {k:'estag',c0:80,d:0.4,lib:0},{k:'apr',c0:1500,d:3,lib:3},{k:'clt',c0:14000,d:22,lib:8},{k:'ger',c0:120000,d:160,lib:15},
+ {k:'coo',c0:1.1e+06,d:1150,lib:25},{k:'dir',c0:1e+07,d:8500,lib:40},{k:'rh',c0:9e+07,d:64000,lib:60},{k:'fin',c0:8e+08,d:470000,lib:85},
+ {k:'carbone',c0:7.5e+09,d:3.5e6,lib:115},{k:'clebinho',c0:7e+10,d:2.6e7,lib:145},{k:'ia',c0:6.5e+11,d:1.9e8,lib:180},{k:'ceo',c0:6e+12,d:1.45e9,lib:220}];
+// Melhorias: cond(S) libera; ef: efeito aplicado em mods(S)
+const MELHORIAS=[
+ {id:'along',n:'Alongamento antes do expediente',c:1500,ic:'estrela',cond:S=>S.st.taps>=100,ef:{tap:1.25}},
+ {id:'cafe_copa',n:'Café da copa',c:120000,ic:'cafe',cond:S=>S.st.taps>=1000,ef:{tap:2}},
+ {id:'bottom',n:'Bottom de 1 ano',c:60000,ic:'bottom',cond:S=>S.maxLvl>=10,ef:{crit:0.03}},
+ {id:'print',n:'Print do zap',c:300000,ic:'celular',cond:S=>S.maxLvl>=15,ef:{crit:0.02}},
+ {id:'mouse1',n:'Mouse do escritório',c:80000,ic:'teclado',cond:S=>S.st.taps>=1000,ef:{tapdps:0.01}},
+ {id:'efetivado',n:'Estagiário efetivado',c:600000,ic:'estrela',cond:S=>S.eq[0]>=25,ef:{eqx:[0,2]}},
+ {id:'academia',n:'Academia às 6h',c:800000,ic:'estrela',cond:S=>S.maxLvl>=20,ef:{tap:2}},
+ {id:'daily',n:'Ritmo de daily',c:1.5e+06,ic:'calendario',cond:S=>S.st.maxCombo>=50,ef:{combo:1.0}},
+ {id:'reuniao',n:'Reunião de alinhamento',c:1.2e+07,ic:'reuniao',cond:S=>S.eq.filter(q=>q>0).length>=5,ef:{eq:1.1}},
+ {id:'assinado',n:'Pedido assinado pelo cliente',c:1.5e+07,ic:'planilha',cond:S=>S.st.crits>=100,ef:{critm:7}},
+ {id:'raiva',n:'Raiva acumulada',c:2e+07,ic:'estrela',cond:S=>S.st.taps>=5000,ef:{tap:2}},
+ {id:'feedback',n:'Feedback 1:1',c:3e+07,ic:'reuniao',cond:S=>S.eq[3]>=10,ef:{eqx:[3,3]}},
+ {id:'proposta',n:'Proposta padrão',c:8e+06,ic:'planilha',cond:S=>S.st.gasto>=1e6,ef:{desconto:0.9}},
+ {id:'mouse2',n:'Mouse sem fio',c:8e+07,ic:'teclado',cond:S=>S.st.taps>=10000,ef:{tapdps:0.01}},
+ {id:'playlist',n:'Playlist de academia',c:1.5e+08,ic:'calendario',cond:S=>S.st.maxCombo>=100,ef:{comboT:2}},
+ {id:'estag_olho',n:'Estagiário de olho',c:1.5e+08,ic:'estrela',cond:S=>S.eq[0]>=50,ef:{estagtap:0.1}},
+ {id:'lead_q',n:'Lead qualificado',c:1.5e+08,ic:'celular',cond:S=>S.st.leads>=20,ef:{leadf:2}},
+ {id:'convencao',n:'Convenção de vendas',c:2e+07,ic:'reuniao',cond:S=>S.st.falhas>=3,ef:{bossT:10}},
+ {id:'hora_extra',n:'Hora extra (banco de horas que nunca é usado)',c:2e+08,ic:'calendario',cond:S=>S.st.tempo>=8*3600,ef:{offline:0.75}},
+ {id:'planilhas',n:'Extinção das planilhas pela Claude',c:8e+08,ic:'planilha',cond:S=>S.eq[4]>=10,ef:{eqx:[4,2]}},
+ {id:'prints',n:'Prints organizados',c:1.5e+09,ic:'reuniao',cond:S=>S.st.dificeis>=10,ef:{boss:2}},
+ {id:'bonus_cli',n:'Bônus por cliente',c:2e+09,ic:'estrela',cond:S=>S.st.cobrados>=500,ef:{porNivel:0.01}},
+ {id:'audio',n:'Áudio de 4 minutos',c:3e+09,ic:'celular',cond:S=>S.maxLvl>=45,ef:{crit:0.03}},
+ {id:'metas',n:'Metas agressivas',c:1.5e+10,ic:'reuniao',cond:S=>S.maxLvl>=51,ef:{bossHP:0.8}},
+ {id:'carbone_ev',n:'Evento da Carbone',c:1.5e+10,ic:'reuniao',cond:S=>S.st.maxCombo>=100&&S.maxLvl>=40,ef:{tapdps:0.01}},
+ {id:'cafe_hora',n:'Café passado na hora',c:1.5e+10,ic:'cafe',cond:S=>S.st.cafes>=10,ef:{cafeT:2}},
+ {id:'foto_fumo',n:'Foto do boné fumo',c:1.5e+11,ic:'fumo',cond:S=>S.st.crits>=1000,ef:{critm:10}},
+ {id:'mouse3',n:'Mouse gamer',c:8e+10,ic:'teclado',cond:S=>S.st.taps>=100000,ef:{tapdps:0.01}},
+ {id:'lista',n:'Lista de fumos impressa',c:1.5e+12,ic:'planilha',cond:S=>S.maxLvl>=60,ef:{tap:3}},
+ {id:'reclame',n:'Reclamação no Reclame Aqui',c:3e+14,ic:'celular',cond:S=>S.maxLvl>=90,ef:{crit:0.05}},
+ {id:'crm',n:'CRM atualizado',c:1.5e+13,ic:'planilha',cond:S=>S.maxLvl>=101,ef:{eqcrit:1}},
+ {id:'dress',n:'Dress code',c:5e+09,ic:'estrela',cond:S=>S.tp.reduce((a,b)=>a+b,0)>=100,ef:{tudo:1.1}},
+ {id:'comissao',n:'Comissão turbinada',c:1.5e+16,ic:'estrela',cond:S=>S.maxLvl>=151,ef:{tudo:1.5}},
+ {id:'ia_emp',n:'IA para empresários',c:1.5e+13,ic:'teclado',cond:S=>S.eq[10]>=5,ef:{eqx:[10,3]}},
+ {id:'mouse4',n:'Mouse do CEO',c:8e+13,ic:'teclado',cond:S=>S.st.taps>=1e6,ef:{tapdps:0.02}},
+ {id:'sextou',n:'Sextou',c:1e+06,ic:'calendario',cond:S=>new Date().getDay()===5,ef:{dia:[5,'tap',2]}},
+ {id:'segunda',n:'Segunda braba',c:1e+06,ic:'calendario',cond:S=>new Date().getDay()===1,ef:{dia:[1,'tap',1.5]}},
+ {id:'terca',n:'Super terça',c:1e+06,ic:'calendario',cond:S=>new Date().getDay()===2,ef:{dia:[2,'eq',2]}}];
+
+function novoEstado(){return {desc:0,total:0,lvl:1,maxLvl:1,kills:0,tp:TIPOS.map((t,i)=>i===0?1:0),eq:EQUIPE.map(()=>0),mel:[],
+ st:{taps:0,crits:0,cobrados:0,dificeis:0,falhas:0,leads:0,cafes:0,gasto:0,maxCombo:0,tempo:0,max:0},cons:{},t:Date.now(),som:true,reduce:false,v:1};}
+function custo(base,q,n,taxa,desc){desc=desc||1;let c=0,p=base*Math.pow(taxa,q);for(let i=0;i<n;i++){c+=p;p*=taxa;}return Math.ceil(c*desc);}
+function maxCompra(base,q,taxa,dinheiro,desc){desc=desc||1;const p0=base*Math.pow(taxa,q)*desc;if(dinheiro<p0)return 0;return Math.max(1,Math.floor(Math.log(dinheiro*(taxa-1)/p0+1)/Math.log(taxa)));}
+function marco(q,marcos){let m=1;marcos.forEach(x=>{if(q>=x)m*=2;});return m;}
+function mods(S){const m={tap:1,crit:ECON.CRIT,critm:ECON.CRIT_MULT,tapdps:0,eq:1,eqx:{},combo:ECON.COMBO_MAX,comboT:1,desconto:1,estagtap:0,leadf:1,bossT:0,offline:ECON.OFFLINE,boss:1,bossHP:1,porNivel:0,cafeT:1,eqcrit:0,tudo:1};
+ const dia=new Date().getDay();
+ S.mel.forEach(id=>{const M=MELHORIAS.find(x=>x.id===id);if(!M)return;const e=M.ef;
+  if(e.tap)m.tap*=e.tap;if(e.crit)m.crit+=e.crit;if(e.critm)m.critm=Math.max(m.critm,e.critm);if(e.tapdps)m.tapdps+=e.tapdps;if(e.eq)m.eq*=e.eq;
+  if(e.eqx)m.eqx[e.eqx[0]]=(m.eqx[e.eqx[0]]||1)*e.eqx[1];if(e.combo)m.combo=e.combo;if(e.comboT)m.comboT=e.comboT;if(e.desconto)m.desconto*=e.desconto;
+  if(e.estagtap)m.estagtap+=e.estagtap;if(e.leadf)m.leadf*=e.leadf;if(e.bossT)m.bossT+=e.bossT;if(e.offline)m.offline=e.offline;if(e.boss)m.boss*=e.boss;
+  if(e.bossHP)m.bossHP*=e.bossHP;if(e.porNivel)m.porNivel+=e.porNivel;if(e.cafeT)m.cafeT=e.cafeT;if(e.eqcrit)m.eqcrit=1;if(e.tudo)m.tudo*=e.tudo;
+  if(e.dia&&e.dia[0]===dia){if(e.dia[1]==='tap')m.tap*=e.dia[2];else m.eq*=e.dia[2];}});
+ const fichas=Object.values(S.cons).filter(c=>c.c>=100).length;m.tudo*=1+0.01*fichas;
+ if(m.porNivel)m.tudo*=1+m.porNivel*S.maxLvl;
+ return m;}
+function dps(S,m){m=m||mods(S);let d=0;EQUIPE.forEach((e,i)=>{d+=e.d*S.eq[i]*(S.eq[i]>=10?2:1)*Math.pow(2,Math.floor(S.eq[i]/25))*(m.eqx[i]||1);});
+ d*=m.eq*m.tudo;if(m.eqcrit)d*=1+m.crit*(m.critm-1);return d;}
+function danoTapa(S,m){m=m||mods(S);let d=0;TIPOS.forEach((t,i)=>{d+=t.d*S.tp[i]*Math.pow(2,Math.floor(S.tp[i]/25));});
+ d+=m.estagtap*S.eq[0];d=Math.max(1,d)*m.tap*m.tudo;d+=dps(S,m)*m.tapdps;return d;}
+function ehDificil(n){return n%5===0;}
+function ehAndar(n){return n%50===0;}
+function fumosNivel(n,m){let f=n<=100?40*Math.pow(1.38,n-1):40*Math.pow(1.38,99)*Math.pow(1.11,n-100);
+ if(ehAndar(n))f*=12;else if(ehDificil(n))f*=8;if(ehDificil(n)&&m)f*=m.bossHP;return Math.ceil(f);}
+function tempoBoss(n,m){return (ehAndar(n)?ECON.FLOOR_T:ECON.BOSS_T)+((m&&m.bossT)||0);}
+if(typeof module!=='undefined')module.exports={ECON,TIPOS,EQUIPE,MELHORIAS,novoEstado,custo,maxCompra,marco,mods,dps,danoTapa,ehDificil,ehAndar,fumosNivel,tempoBoss};
+
+/* ===== Banco de textos do Bate no Consultor (v8). Tudo que aparece escrito no jogo. ===== */
+const TXT={
+noticias:[
+ 'Consultor jura que o cliente fecha sexta. Mercado não reage.',
+ 'Estudo revela: 9 em cada 10 propostas "estão com o financeiro".',
+ 'Cliente pede desconto antes de ver o preço. Especialistas se dividem.',
+ 'Natal (RN) marca 38 °C. Natália do pós-venda garante que está fazendo -5 °C.',
+ 'Boné vira item obrigatório na reunião de segunda.',
+ 'Bonés de grandes marcas somem do marketing todos os dias. Suspeitos usam boné.',
+ '"Vou ver com minha mulher" é eleita a frase do ano.',
+ 'Estagiário descobre que o café da copa nunca acaba. Produtividade dispara.',
+ 'CRM é atualizado pela primeira vez desde março.',
+ 'Follow-up marcado para "semana que vem" completa 4 semanas.',
+ 'Pedido de 5 mil bonés trava a impressora do galpão.',
+ 'Ar-condicionado bate recorde: consultores pedem casaco em Natal.',
+ 'Cliente visualiza a proposta às 23h47 e não responde.',
+ 'Reunião de alinhamento termina sem alinhamento.',
+ 'Consultor promete prazo que a produção desconhece.',
+ 'Consultor dá 40% de desconto pra fechar pedido de 30 bonés.',
+ 'Consultor vende 50 bonés e lança 20 no pedido.',
+ 'Consultor aceita pedido de 1 boné. O mínimo continua sendo 30.',
+ 'Consultor promete bordado de 14 cores em 2 dias úteis.',
+ 'Consultor promete frete grátis pro Japão.',
+ 'Consultor marca urgente um pedido que não era urgente. De novo.',
+ 'URGENTE: consultor da SeuBoné vende produto que não existe em lugar nenhum do mundo. Prometeu pra semana que vem.',
+ 'Pela 50ª vez seguida, o consultor mais antigo vende bordado num lugar impossível de bordar. Não avisa o cliente nem o pós-venda.',
+ 'Cliente fecha sexta, garante consultor pela 9ª sexta seguida.',
+ 'Novata acabou de entrar e já tem 4 fumos no nome dela.',
+ 'VG está impossível: acabou de vender a empresa.',
+ 'Matheus Coins não terá férias!!!',
+ 'Matheus Coins não está trocando coins hoje.',
+ 'Quem não usar o SSB estará banido para sempre.',
+ 'Daily às 8h tem 100% de presença. Câmeras desligadas.',
+ '"Manda no zap" passa o e-mail como canal oficial.',
+ 'Super terça: gravações lotam a sala e ninguém acha o tripé.',
+ 'Gerente pede "só um ajuste rapidinho" às 17h58 de uma sexta-feira.',
+ 'Bordado do logo sai torto. Cliente diz que "deu personalidade".',
+ 'Clebinho passa no corredor e o moral do time desce 12%.',
+ 'Café dos campeões só tem derrotados.',
+ 'Financeiro aprova desconto. Cientistas investigam o fenômeno.',
+ 'Lead quente esfria em 12 minutos sem resposta.',
+ 'Consultor chama o cliente de "meu querido" pela 40ª vez no dia.',
+ 'TV das metas mostra 98%. O time inteiro ouve o próprio coração.',
+ 'Confra de fim de ano: amigo secreto vira amigo público.',
+ 'Segunda braba é reconhecida como feriado emocional.',
+ 'Membro Carbone dá conselho que ninguém pediu. Todos anotam.',
+ 'IA de automação responde o cliente antes do consultor acordar.',
+ '"Fecha sexta, juro" registra 0% de acerto pelo 3º ano seguido.',
+ 'Cliente some depois do orçamento. Equipe de busca é acionada.',
+ 'RH emite advertência para quem deixou cumbucas e canecas sujas em cima da mesa.',
+ 'Banco de horas passa de 300 horas. Ninguém nunca usou.',
+ 'Diretor comercial pede "visão de dono" em 3 reuniões seguidas.',
+ 'Boné de fumo é avistado no andar. Especialistas recomendam calma.',
+ 'Catálogo de bonés ganha 12 modelos novos e nenhuma página a menos.',
+ 'Andar novo inaugurado. Já falta cadeira.',
+ 'CEO aparece no telão. A sala fica em silêncio absoluto.'],
+falas:{
+ 'Ao apanhar (desculpa por um fumo)':[
+  'Desculpa, pedi prazo pra amanhã.','Foi mal, marquei urgente e não era.','Desculpa, vendi 1 unidade. O mínimo é 30.',
+  'Perdão, prometi bordado onde não dá pra bordar.','Desculpa, não alinhei a cor com o cliente.','Foi mal, mandei a arte errada pra produção.',
+  'Desculpa, dei 40% de desconto sem perguntar.','Perdão, esqueci de avisar o pós-venda.','Desculpa, prometi entrega no sábado.',
+  'Foi mal, vendi o modelo que saiu de linha.','Desculpa, o cliente pediu azul e eu lancei verde.','Perdão, prometi frete grátis pro Brasil inteiro.',
+  'Desculpa, a logo foi de cabeça pra baixo.','Foi mal, prometi amostra em 24 horas.','Desculpa, vendi 200 e lancei 20.',
+  'Perdão, não li o briefing.','Foi mal, falei que o bordado 3D sai em 2 dias.','Desculpa, sumi depois do pedido.',
+  'Perdão, aprovei a arte sem o cliente ver.','Desculpa, o cliente fecha sexta. Eu acho.'],
+ 'No crítico':['Desculpa! Nunca mais peço urgente!','Perdão! Vou ler o pedido mínimo!','Ai! Eu aviso o pós-venda!','Desculpa! Confiro a arte antes!','Ai! Sem desconto maluco!','Perdão! Alinho a expectativa!'],
+ 'Parado (5 s sem tapa)':['Alguém viu meu carregador?','Esse ar tá muito frio...','Vou só responder um áudio.','Tem café?','Bora bater a meta, time!','Quem pegou meu boné?'],
+ 'Ao sair (fumos cobrados)':['Tá, eu resolvo com o cliente.','Vou ligar pro pós-venda agora.','Prometo ler o pedido mínimo.','Juro que é o último fumo.','Vou refazer a proposta.','Já tô abrindo outro pedido...','Até o próximo fumo!','Ok, mas o cliente fecha sexta.'],
+ 'Consultor difícil entrando':['Vendi um boné que não existe. Dá pra fazer?','Vendi só a aba do boné.','Prometi boné com Wi-Fi.','O cliente quer boné quadrado.','Vendi 10 mil bonés pra amanhã.','Fechei bordado com ouro de verdade.','Prometi a cor do pôr do sol de Natal.','Vendi boné sem a parte de cima.'],
+ 'Consultor difícil cobrado':['Tá, eu explico pro cliente que não existe.','Ok, boné quadrado não dá.','Vou desvender.','Juro que pergunto antes de vender.'],
+ 'Consultor difícil escapou (tempo acabou)':['Já mandei pra produção.','O cliente já pagou.','Agora é com o pós-venda.','Fechado! Semana que vem tá aí.']},
+tipos:[
+ ['Mão aberta','O clássico. Estala e alivia.','Recomendada por 10 em cada 10 estagiários.'],
+ ['Régua','Tóim. Mede e corrige.','30 cm de pura correção.'],
+ ['Fita','Prende até desculpa.','Também fecha caixa. Às vezes.'],
+ ['Caixa de papelão','Cobre a cara de quem prometeu prazo.','Veio do galpão com 500 bonés dentro.'],
+ ['Catálogo de bonés','Pesado de tanto modelo.','Página 42: o boné que ninguém pediu.'],
+ ['Teclado','Ctrl+Z no fumo.','Faltam o A e o Enter.'],
+ ['Celular de trabalho','Vibra com 47 notificações.','Bateria eterna em 3%.'],
+ ['Ar-condicionado','16 graus. Congela a enrolação.','Natal marca 38 °C. Natália do pós-venda jura que faz -5 °C.'],
+ ['Troféu de vendedor do mês','Pesa o mesmo que a meta.','O nome gravado está errado.'],
+ ['Cadeira giratória','Uma volta e a desculpa some.','Range desde 2021.'],
+ ['Máquina de bordado','Borda o logo na consciência.','800 pontos por minuto, do jeito certo.'],
+ ['TV das metas','Mostra o número que ninguém quer ver.','Atualiza a cada 5 minutos. Sem dó.'],
+ ['Boné de fumo','O mais forte. Quando aparece, a sala silencia.','Todo pedido que dá errado vira um. Este é o maior de todos.']],
+equipe:[
+ ['Estagiário','Bate com o crachá, em fila.','Ainda acha que o café é infinito.'],
+ ['Jovem aprendiz','Bolinha de papel com mira perfeita.','Aprende rápido. Bate mais rápido.'],
+ ['CLT','Carteira assinada e mão pesada.','Bate o ponto e bate no consultor.'],
+ ['Gerente','Uma bronca a cada 10 segundos.','Começa com "vem cá rapidinho".'],
+ ['Coordenador de vendas','Bate com a prancheta e anota o fumo.','Tem um funil desenhado na mão.'],
+ ['Diretor comercial','Pede visão de dono e bate de terno.','Nunca tirou o paletó em Natal.'],
+ ['RH com advertência','Uma advertência por fumo.','Guarda tudo em pasta.'],
+ ['Financeiro','Corta a comissão no meio do tapa.','Aprova desconto uma vez por ano.'],
+ ['Membro Carbone','Chega com networking e cartão de visita.','Todo tapa vira uma conexão.'],
+ ['Clebinho','Ninguém sabe como, mas resolve.','Aparece quando mais precisa.'],
+ ['IA de automação','Bate 24 horas e não pede café.','Responde o cliente às 3h.'],
+ ['CEO','Aparece no telão e a sala inteira treme.','Um tapa dele vale um trimestre.']],
+especiais:[
+ ['Estagiário efetivado','Agora com crachá definitivo.'],
+ ['Café da copa','Passado às 7h. Ainda quente às 15h, ninguém sabe como.'],
+ ['Bottom de 1 ano','Brilha no peito e no LinkedIn.'],
+ ['Extinção das planilhas pela Claude','Nenhuma célula foi ferida.'],
+ ['Reunião de alinhamento','Todo mundo debaixo do mesmo boné.'],
+ ['Feedback 1:1','Começa com elogio, termina com plano de ação.'],
+ ['Metas agressivas','O consultor difícil treme quando vê.'],
+ ['Hora extra (banco de horas que nunca é usado)','300 horas guardadas. Pra quê, ninguém sabe.'],
+ ['Sextou','Sexta de verdade, no calendário.'],
+ ['Segunda braba','Até o meio-dia, ninguém fala com ninguém.'],
+ ['Super terça','Dia de gravação. A equipe rende dobrado.'],
+ ['Bônus por cliente','Cada fumo cobrado conta.'],
+ ['Lead qualificado','Agora só aparece lead que responde.'],
+ ['Proposta padrão','Copia, cola, manda.'],
+ ['CRM atualizado','Milagre registrado em ata.'],
+ ['Dress code','Polo amarela ou preta. Sem exceção.'],
+ ['Convenção de vendas','Três dias de palestra, uma ideia boa.'],
+ ['Comissão turbinada','O financeiro chorou.'],
+ ['Confra de fim de ano','Amigo secreto, churrasco e foto oficial.'],
+ ['Evento da Carbone','Networking, coffee break e muito tapa.'],
+ ['IA para empresários','Cinco robôs trabalhando pela equipe.']],
+melhorias:[
+ ['Dano do tapa','Alongamento antes do expediente','100 tapas','Tapa +25%','Estala o pulso, estala o consultor.'],
+ ['Dano do tapa','Academia às 6h','nível 20','Tapa ×2','Treino de braço todo dia. Menos o de perna.'],
+ ['Dano do tapa','Raiva acumulada','5.000 tapas','Tapa ×2','Cada fumo guardado vira força.'],
+ ['Dano do tapa','Lista de fumos impressa','nível 60','Tapa ×3','Frente e verso, letra 8.'],
+ ['Tapa soma % da equipe','Mouse do escritório','1.000 tapas','O tapa soma 1% da equipe por segundo','Clique duplo sem querer.'],
+ ['Tapa soma % da equipe','Mouse sem fio','10 mil tapas','+1%','A pilha acaba na hora errada.'],
+ ['Tapa soma % da equipe','Mouse gamer','100 mil tapas','+1%','Tem luz RGB e nenhum motivo pra ter.'],
+ ['Tapa soma % da equipe','Mouse do CEO','1 milhão de tapas','+2%','Ninguém nunca viu ele usar.'],
+ ['Chance de crítico','Print do zap','nível 15','+2% de crítico','A prova que ele disse "fecha sexta".'],
+ ['Chance de crítico','Áudio de 4 minutos','nível 45','+3% de crítico','Ouvido em 2× pra doer mais rápido.'],
+ ['Chance de crítico','Reclamação no Reclame Aqui','nível 90','+5% de crítico','Com foto do boné fumo.'],
+ ['Dano do crítico','Pedido assinado pelo cliente','100 críticos','Crítico ×5 vira ×7','Tá escrito, tá assinado.'],
+ ['Dano do crítico','Foto do boné fumo','1.000 críticos','Crítico ×10','Anexada no grupo de todos.'],
+ ['Combo','Ritmo de daily','combo de 50','Combo máximo de +50% vai pra +100%','Todo dia, 8h, sem falta.'],
+ ['Combo','Playlist de academia','combo de 100','O combo leva 2 s pra cair (era 1 s)','Mesma música desde 2019.'],
+ ['Contra consultor difícil','Prints organizados','10 difíceis cobrados','Dano ×2 no consultor difícil','Pasta por cliente, por data, por fumo.'],
+ ['Sinergia','Estagiário de olho','50 estagiários','Cada estagiário soma +0,1 no tapa','Ele anota tudo. Tudo.'],
+ ['Evento','Café passado na hora','10 cafés','O efeito do café dura o dobro','Coado, nunca cápsula.']],
+eventos:[
+ ['Lead quente','Lead quente na linha!','Atendeu! Tudo ×7 por 30 s.','O lead esfriou.'],
+ ['Pedido de 5 mil bonés','Chegou um pedido gigante!','+15 min de descompressão.',''],
+ ['Café chegou','Café passado na copa!','Tapa ×10 por 10 s.','Acabou o café.'],
+ ['Boné dourado','Tem um boné brilhando na prateleira...','×2 em tudo por 1 min.',''],
+ ['Faltou follow-up','O consultor se escondeu atrás dos post-its!','Post-its arrancados!',''],
+ ['Visualizou e não respondeu','Visualizou e não respondeu.','Cobrou na hora! ×3 por 20 s.','Deixou no vácuo.'],
+ ['Faltou consultor no comercial','Faltou consultor. Só tem vendedor.','O próximo vale ×5.','']],
+sistema:[
+ 'Bem-vindo ao Bate no Consultor. Cada tapa cobra um fumo e alivia você.',
+ 'Enquanto você estava fora, a equipe gerou {x} de descompressão.',
+ 'Nível {n}!',
+ 'Andar {n} liberado: {nome}.',
+ 'Consultor difícil! Cobre os fumos em {t} segundos.',
+ 'Consultor difícil cobrado!',
+ 'Ele escapou. Volte um nível e junte força.',
+ 'Fumos cobrados!',
+ 'Troféu: {nome}',
+ 'Falta {x} de descompressão.',
+ 'Novo no glossário: {nome}',
+ 'Ficha completa! +1% de descompressão.',
+ 'Descompressão máxima: só você e {nome}. Sem nível, sem loja, sem barulho.',
+ 'Saiu da descompressão máxima. Você gerou {x}.',
+ 'Tirar férias? Você recomeça do nível 1 e ganha {n} dias de folga (+{p}% em tudo, pra sempre).',
+ 'Jogo salvo.',
+ 'Você está em {n}º no ranking da semana.'],
+andares:[
+ ['Térreo','Recepção com a vitrine de bonés'],['Vendas','Baias do comercial, TV das metas'],['Galpão','Máquinas de bordado e caixas'],
+ ['Estúdio','Luz, tripé e Super terça'],['Diretoria','Sala de vidro e telão'],['Cobertura','Terraço no pôr do sol de Natal']],
+conquistas:{
+ 'Tapas':[['Primeiro tapa','Dê o primeiro tapa.'],['100 tapas','Dê 100 tapas.'],['1.000 tapas','Dê 1.000 tapas.'],['10 mil tapas','Dê 10 mil tapas.'],['100 mil tapas','Dê 100 mil tapas.'],['1 milhão de tapas','Dê 1 milhão de tapas.'],['Crítico de primeira','Acerte um crítico no primeiro tapa do dia.'],['100 críticos','Acerte 100 críticos.'],['Combo de 100','Dê 100 tapas sem parar.'],['Combo máximo','Chegue ao combo máximo.']],
+ 'Descompressão':[['Primeiro alívio','Gere sua primeira descompressão.'],['Mil','Junte mil de descompressão.'],['Milhão','Junte 1 milhão.'],['Bilhão','Junte 1 bilhão.'],['Trilhão','Junte 1 trilhão.'],['Bateu a meta','Gere 70 mi num dia de jogo.'],['Gastou 1 milhão','Gaste 1 mi na loja.'],['100 tipos comprados','Compre 100 tipos de descompressão.'],['10 pedidos de bonés','Pegue 10 pedidos de 5 mil bonés.'],['Faturamento da SeuBoné','Ganhe 52 mi de uma vez.']],
+ 'Equipe':[['Primeira contratação','Contrate alguém.'],['Estagiário do mês','Tenha 25 estagiários.'],['Sala cheia','Tenha 100 pessoas na equipe.'],['Time completo','Tenha um de cada cargo.'],['Gerente de gerentes','Tenha 50 gerentes.'],['Coordenação total','Tenha 50 coordenadores.'],['Comunidade forte','Tenha 10 membros Carbone.'],['Revolução das máquinas','Tenha 25 IAs de automação.'],['CEO presente','Contrate o CEO.'],['Todos com 100','Tenha 100 de cada cargo.']],
+ 'Fumos e progresso':[['Primeiro fumo cobrado','Cobre todos os fumos de um consultor.'],['Andar 2','Chegue ao andar 2.'],['Andar 5','Chegue ao andar 5.'],['Nível 500','Chegue ao nível 500.'],['Nível 1.000','Chegue ao nível 1.000.'],['10 difíceis','Cobre 10 consultores difíceis.'],['Por um segundo','Cobre um difícil com 1 s sobrando.'],['Sem deixar escapar','Cobre 10 difíceis seguidos.'],['Mil fumos cobrados','Cobre 1.000 consultores.'],['Primeiras férias','Tire férias pela primeira vez.']],
+ 'Piada interna':[['Segunda-feira braba','Jogue numa segunda antes das 9h.'],['Sextou','Jogue numa sexta depois das 17h.'],['Super terça','Jogue numa terça.'],['Visualizou e não respondeu','Cobre 10 visualizações.'],['Reunião que podia ser e-mail','Deixe o jogo aberto 30 min sem clicar.'],['Esse cliente é meu','Cobre o mesmo consultor 100 vezes.'],['Fecha sexta, juro','Ouça "o cliente fecha sexta" 50 vezes.'],['Pedido mínimo','Ouça a desculpa das 30 unidades 30 vezes.'],['Usuário do SSB','Abra o jogo pelo SSB.'],['Grupo SB','Jogue com 4 pessoas do time online ao mesmo tempo.'],['Faltou follow-up 10×','Arranque os post-its 10 vezes.'],['Hora do almoço','Jogue entre 12h e 13h.']],
+ 'Descompressão máxima':[['Só ele','Entre no modo descompressão máxima.'],['Mil seguidos','Dê 1.000 tapas seguidos no mesmo consultor.'],['10 minutos de paz','Fique 10 minutos no modo.']],
+ 'Secretas':[['Relógio','Clique no relógio 50 vezes.'],['Bebeu água','Clique no copo d\'água da mesa.'],['Regou a planta','Clique na planta 10 vezes.'],['Voltou depois de 1h','Volte ao jogo depois de 1 hora fora.'],['Sem boné','Tire o boné do consultor 10 vezes.'],['Madrugada','Jogue às 3h.'],['Teimoso','Deixe o mesmo difícil escapar 5 vezes.'],['Leitor de notícias','Leia todas as notícias.']]},
+ficha:[
+ ['Nome','como o time chama (ex.: apelido)'],['Cargo','consultor, vendedor, SDR...'],['Fumo mais famoso','o pedido que deu mais errado'],['Desculpa preferida','a desculpa que ele mais repete'],
+ ['Ponto fraco','um tipo de descompressão que dá ×2 nele'],['Curiosidade','uma piada interna dele'],['Fala ao sair','o que ele diz quando os fumos são cobrados'],
+ ['Roupa','polo amarela ou preta, cor do boné, cabelo, acessório']]
+};
+
+/* ====== Bate no Consultor: jogo (tela base 320x180, escala inteira) ====== */
+const E={k:'#181425',n:'#262b44',s:'#3a4466',g:'#5a6988',l:'#8b9bb4',c:'#c0cbdc',w:'#ffffff',
+ v:'#3e2731',m:'#733e39',b:'#b86f50',t:'#e4a672',p:'#ead4aa',d:'#c28569',q:'#e8b796',
+ r:'#a22633',R:'#e43b44',o:'#f77622',y:'#feae34',Y:'#fee761',G:'#63c74d',F:'#3e8948',H:'#265c42',
+ B:'#124e89',C:'#0099db',A:'#2ce8f5',P:'#68386c',M:'#b55088',K:'#f6757a',e:'#be4a2f',h:'#d77643'};
+const W=320,H=180;
+let X=null;
+function R(x,y,w,h,c){X.fillStyle=c;X.fillRect(x,y,w,h);}
+function P(x,y,c){X.fillStyle=c;X.fillRect(x,y,1,1);}
+function map(m,x,y,pal,o={}){pal=Object.assign({},E,pal||{});x=Math.round(x);y=Math.round(y);for(let j=0;j<m.length;j++){const row=m[j];for(let i=0;i<row.length;i++){const ch=row[i];if(ch==='.'||ch===' ')continue;const c=o.solid||pal[ch];if(!c)continue;X.fillStyle=c;X.fillRect(o.flip?x+row.length-1-i:x+i,y+j,1,1);}}}
+const PANEL={dark:{f:'#262b44',b:'#181425',hl:'#3a4466',sh:'#1c1830'},mid:{f:'#3a4466',b:'#181425',hl:'#5a6988',sh:'#262b44'},
+ inset:{f:'#1c1830',b:'#181425',hl:'#1c1830',sh:'#3a4466'},gold:{f:'#feae34',b:'#733e39',hl:'#fee761',sh:'#f77622'},
+ paper:{f:'#ead4aa',b:'#733e39',hl:'#ffffff',sh:'#e4a672'},red:{f:'#a22633',b:'#3e2731',hl:'#e43b44',sh:'#733e39'},white:{f:'#ffffff',b:'#733e39',hl:'#ffffff',sh:'#ead4aa'},green:{f:'#3e8948',b:'#181425',hl:'#63c74d',sh:'#265c42'}};
+function panel(x,y,w,h,st){const S=PANEL[st||'dark'];x=Math.round(x);y=Math.round(y);
+ R(x+1,y,w-2,1,S.b);R(x+1,y+h-1,w-2,1,S.b);R(x,y+1,1,h-2,S.b);R(x+w-1,y+1,1,h-2,S.b);
+ R(x+1,y+1,w-2,h-2,S.f);R(x+1,y+1,w-2,1,S.hl);R(x+1,y+1,1,h-2,S.hl);R(x+1,y+h-2,w-2,1,S.sh);R(x+w-2,y+1,1,h-2,S.sh);}
+
+/* ---------- fonte pixel 5x7 própria ---------- */
+const FONT={"G": {"A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"], "B": ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."], "C": [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."], "D": ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."], "E": ["#####", "#....", "#....", "####.", "#....", "#....", "#####"], "F": ["#####", "#....", "#....", "####.", "#....", "#....", "#...."], "G": [".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".####"], "H": ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"], "I": ["###", ".#.", ".#.", ".#.", ".#.", ".#.", "###"], "J": ["..###", "...#.", "...#.", "...#.", "...#.", "#..#.", ".##.."], "K": ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"], "L": ["#....", "#....", "#....", "#....", "#....", "#....", "#####"], "M": ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"], "N": ["#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#"], "O": [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."], "P": ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."], "Q": [".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"], "R": ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"], "S": [".####", "#....", "#....", ".###.", "....#", "....#", "####."], "T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."], "U": ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."], "V": ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."], "W": ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"], "X": ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"], "Y": ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."], "Z": ["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"], "a": ["....", "....", ".##.", "...#", ".###", "#..#", ".###"], "b": ["#...", "#...", "###.", "#..#", "#..#", "#..#", "###."], "c": ["...", "...", ".##", "#..", "#..", "#..", ".##"], "d": ["...#", "...#", ".###", "#..#", "#..#", "#..#", ".###"], "e": ["....", "....", ".##.", "#..#", "####", "#...", ".###"], "f": [".##", "#..", "###", "#..", "#..", "#..", "#.."], "g": ["....", "....", ".###", "#..#", "#..#", "#..#", ".###", "...#", ".##."], "h": ["#...", "#...", "###.", "#..#", "#..#", "#..#", "#..#"], "i": ["#", ".", "#", "#", "#", "#", "#"], "j": ["..#", "...", "..#", "..#", "..#", "..#", "..#", "..#", "##."], "k": ["#...", "#...", "#..#", "#.#.", "##..", "#.#.", "#..#"], "l": ["#.", "#.", "#.", "#.", "#.", "#.", ".#"], "m": [".....", ".....", "####.", "#.#.#", "#.#.#", "#.#.#", "#.#.#"], "n": ["....", "....", "###.", "#..#", "#..#", "#..#", "#..#"], "o": ["....", "....", ".##.", "#..#", "#..#", "#..#", ".##."], "p": ["....", "....", "###.", "#..#", "#..#", "#..#", "###.", "#...", "#..."], "q": ["....", "....", ".###", "#..#", "#..#", "#..#", ".###", "...#", "...#"], "r": ["...", "...", "#.#", "##.", "#..", "#..", "#.."], "s": ["....", "....", ".###", "#...", ".##.", "...#", "###."], "t": [".#.", ".#.", "###", ".#.", ".#.", ".#.", "..#"], "u": ["....", "....", "#..#", "#..#", "#..#", "#..#", ".###"], "v": [".....", ".....", "#...#", "#...#", ".#.#.", ".#.#.", "..#.."], "w": [".....", ".....", "#...#", "#...#", "#.#.#", "#.#.#", ".#.#."], "x": ["....", "....", "#..#", "#..#", ".##.", "#..#", "#..#"], "y": ["....", "....", "#..#", "#..#", "#..#", "#..#", ".###", "...#", ".##."], "z": ["....", "....", "####", "...#", ".##.", "#...", "####"], "0": [".##.", "#..#", "#..#", "#..#", "#..#", "#..#", ".##."], "1": [".#..", "##..", ".#..", ".#..", ".#..", ".#..", "###."], "2": [".##.", "#..#", "...#", "..#.", ".#..", "#...", "####"], "3": ["###.", "...#", "...#", ".##.", "...#", "...#", "###."], "4": ["#..#", "#..#", "#..#", "####", "...#", "...#", "...#"], "5": ["####", "#...", "#...", "###.", "...#", "...#", "###."], "6": [".##.", "#...", "#...", "###.", "#..#", "#..#", ".##."], "7": ["####", "...#", "...#", "..#.", ".#..", ".#..", ".#.."], "8": [".##.", "#..#", "#..#", ".##.", "#..#", "#..#", ".##."], "9": [".##.", "#..#", "#..#", ".###", "...#", "...#", ".##."], ".": [".", ".", ".", ".", ".", ".", "#"], ",": [".", ".", ".", ".", ".", ".", "#", "#"], ":": [".", ".", "#", ".", ".", "#", "."], ";": [".", ".", "#", ".", ".", "#", "#"], "!": ["#", "#", "#", "#", "#", ".", "#"], "?": [".##.", "#..#", "...#", "..#.", ".#..", "....", ".#.."], "(": [".#", "#.", "#.", "#.", "#.", "#.", ".#"], ")": ["#.", ".#", ".#", ".#", ".#", ".#", "#."], "%": ["##..#", "##.#.", "...#.", "..#..", ".#...", ".#.##", "#..##"], "+": ["...", "...", ".#.", "###", ".#.", "...", "..."], "-": ["...", "...", "...", "###", "...", "...", "..."], "=": ["...", "...", "###", "...", "###", "...", "..."], "/": ["..#", "..#", ".#.", ".#.", ".#.", "#..", "#.."], "\"": ["#.#", "#.#"], "'": ["#", "#"], "·": [".", ".", ".", "#"], "×": ["...", "...", "#.#", ".#.", "#.#", "...", "..."], "<": ["...", "..#", ".#.", "#..", ".#.", "..#", "..."], ">": ["...", "#..", ".#.", "..#", ".#.", "#..", "..."], "*": ["...", "#.#", ".#.", "#.#"], "#": [".#.#.", "#####", ".#.#.", "#####", ".#.#."], "$": [".###.", "#.#..", ".###.", "..#.#", ".###."]}, "A": {"á": ["a", "ag"], "à": ["a", "gr"], "â": ["a", "ci"], "ã": ["a", "ti"], "é": ["e", "ag"], "ê": ["e", "ci"], "í": ["i", "ag"], "ó": ["o", "ag"], "ô": ["o", "ci"], "õ": ["o", "ti"], "ú": ["u", "ag"], "ü": ["u", "tr"], "Á": ["A", "ag"], "À": ["A", "gr"], "Â": ["A", "ci"], "Ã": ["A", "ti"], "É": ["E", "ag"], "Ê": ["E", "ci"], "Í": ["I", "ag"], "Ó": ["O", "ag"], "Ô": ["O", "ci"], "Õ": ["O", "ti"], "Ú": ["U", "ag"], "ç": ["c", "ce"], "Ç": ["C", "ce"]}};
+const GC={};
+function glyph(ch){if(GC[ch])return GC[ch];let pts=[],w=3;
+ if(FONT.A[ch]){const [b,mk]=FONT.A[ch];const rows=FONT.G[b];w=Math.max(...rows.map(r=>r.length));
+  rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='#')pts.push([x,y]);}));
+  if(b==='i'){pts=pts.filter(p=>p[1]!==0);w=2;}
+  const up=b===b.toUpperCase();const r0=up?-3:-1,r1=up?-2:0;const c=Math.ceil(w/2);
+  if(mk==='ag')pts.push([c,r0],[c-1,r1]);else if(mk==='gr')pts.push([c-1,r0],[c,r1]);
+  else if(mk==='ci'){if(w%2===0)pts.push([w/2-1,r0],[w/2,r0],[w/2-2,r1],[w/2+1,r1]);else{const m=(w-1)/2;pts.push([m,r0],[m-1,r1],[m+1,r1]);}}
+  else if(mk==='ti'){const k=Math.floor((w-4)/2);pts.push([k+1,r0],[k+3,r0],[k,r1],[k+2,r1]);}
+  else if(mk==='tr')pts.push([0,r1],[w-1,r1]);else if(mk==='ce')pts.push([Math.floor(w/2),7],[Math.floor(w/2)-1,8]);}
+ else if(FONT.G[ch]){const rows=FONT.G[ch];w=Math.max(...rows.map(r=>r.length));rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='#')pts.push([x,y]);}));}
+ else if(ch===' '){w=2;}
+ return GC[ch]={pts,w};}
+function tw(s,k=1){let x=0;for(const ch of String(s))x+=glyph(ch).w+1;return Math.max(0,x-1)*k;}
+function txt(s,x,y,col,o={}){s=String(s);const k=o.k||1;const w=tw(s,k);
+ let x0=Math.round(o.align==='center'?x-w/2:o.align==='right'?x-w:x);y=Math.round(y);
+ const clip=o.max?x0+o.max:1e9;const pts=[];let cx=0;
+ for(const ch of s){const g=glyph(ch);g.pts.forEach(([a,b])=>pts.push([cx+a*k,b*k]));cx+=(g.w+1)*k;}
+ if(o.alpha!=null)X.globalAlpha=Math.max(0,o.alpha);
+ const sh=o.sh===undefined?'#181425':o.sh;
+ if(sh){X.fillStyle=sh;pts.forEach(([a,b])=>{if(x0+a>=clip)return;if(o.out){X.fillRect(x0+a-1,y+b,k+2,k);X.fillRect(x0+a,y+b-1,k,k+2);}X.fillRect(x0+a,y+b+k,k,k);});}
+ X.fillStyle=col;pts.forEach(([a,b])=>{if(x0+a<clip)X.fillRect(x0+a,y+b,k,k);});
+ X.globalAlpha=1;return w;}
+function wrap(s,maxw){const out=[];let line='';String(s).split(' ').forEach(wd=>{const t=line?line+' '+wd:wd;if(tw(t)>maxw&&line){out.push(line);line=wd;}else line=t;});if(line)out.push(line);return out;}
+function seta(x,y,dir,c){for(let i=0;i<4;i++)R(dir>0?x+i:x+3-i,y+i,1,7-2*i,c);}
+const SUF=['','',' mi',' bi',' tri',' quatri',' quinti',' sexti',' septi',' octi',' noni',' deci'];
+function fmt(n){if(!isFinite(n))return '∞';n=Math.floor(n);if(n<1e7)return n.toLocaleString('pt-BR');const e=Math.floor(Math.log10(n)/3);if(e>=SUF.length)return n.toExponential(2).replace('.',',');const v=n/Math.pow(10,e*3);return (v<100?v.toFixed(1):v.toFixed(0)).replace('.',',')+SUF[e];}
+
+/* ---------- ícones ---------- */
+const IC={"mao": ["................", "......mm........", "....mmqpm.mm....", "...mqpqqmmqqm...", "...mqqqqmqqqmm..", "...mqqqdmqqdmqm.", "...mqqqdmqqdmqqm", ".mmmqqqdmqqdmqdm", "mqqmqqqqqqqqqqdm", "mqqqmqqqqqqqqqdm", ".mqqqqqqqqqqqddm", "..mdqqqqqqqqqddm", "...mdqqqqqqqddm.", "....mddqqqqddm..", ".....mmddddmm...", ".......mmmm....."], "regua": ["................", "............mm..", "...........mYYm.", "..........mYyyhm", ".........mkyyhm.", "........mYyyhm..", ".......mkyyhm...", "......mYyyhm....", ".....mkyyhm.....", "....mYyyhm......", "...mkyyhm.......", "..mYyyhm........", ".mkyyhm.........", ".myyhm..........", "..mhm...........", "...m............"], "fita": ["................", "....mmmmmmm.....", "..mmpppppppmm...", ".mpppbbbbbppdm..", ".mppbmmmmmbpdm..", "mppbm.....mbddm.", "mppbm.....mbddm.", "mppbm.....mbddm.", "mppbm.....mbddm.", ".mppbmmmmmbddmmm", ".mdppbbbbbddmppm", "..mmddddddmmppm.", "....mmmmmmm.mm..", "................", "................", "................"], "caixa": ["................", "................", "...mmmmmmmmmm...", "..mtttttptttm...", ".mtttttmpttttm..", "mmmmmmmmpmmmmmm.", "mttttttmptttttdm", "mttpptttmtttttdm", "mttpppttmttttddm", "mttttttmmmtttddm", "mbttttttmttttddm", "mbbtttttmtttdddm", "mbbbtttbmbtdddmm", "mmmmmmmmmmmmmmm.", "................", "................"], "catalogo": ["................", "..vvvvvvvvvvvv..", ".vyyyyyyyyyyyov.", ".vyYYYyyyyyyyov.", ".vyyyyvvvvyyyov.", ".vyyyvnnnnvyyov.", ".vyyvnnnnnnvyov.", ".vyvvvvvvvvvvov.", ".vyyyyyyyyyyyov.", ".vyyvvvvvvvyyov.", ".vyyyyyyyyyyyov.", ".vyyvvvvvyyyyov.", ".voooooooooooov.", ".vppppppppppppv.", "..vvvvvvvvvvvvvv", "................"], "teclado": ["................", "................", "................", "..kkkkkkkkkkkkk.", ".kgggggggggggggk", ".kglclclclclclgk", ".kgsgsgsgsgsgsgk", ".kgglclclclclggk", ".kggsgsgsgsgsggk", ".kglcllllllclgsk", ".kgsgssssssgsgsk", ".ksssssssssssssk", "..kkkkkkkkkkkkk.", "................", "................", "................"], "celular": ["................", ".....kkkkkk.....", "....kssssssk....", "....ksnnnnsk....", "....knCCAAnk....", "....knCwCCnk....", "....knCCCCnk....", "....knGGCCnk....", "....knCCCCnk....", "....knCCCCnk....", "....knnnnnnk....", "....kssglssk....", "....kgssssgk....", ".....kkkkkk.....", "................", "................"], "estrela": [".......mm.......", "......mYYm......", "......mYym......", ".....mYYyym.....", "mmmmmYYYyyommmmm", "mYYYYYYyyyyyyoom", ".moYYYYyyyyyoom.", "..mooyyyyyyoom..", "...myyyyyyyyom..", "...myyyyommyom..", "..myyyoom.mmoom.", "..myoom....mmom.", ".moom.......mom.", ".mm..........mm.", "................", "................"], "cafe": ["................", "......c..c......", ".....c..c.......", "......c..c......", "................", "..mmmmmmmmmm....", "..mwwwwwwwwmmm..", "..mpvvvvvvpm.cm.", "..mwwwwwwwwm..cm", "..mwcwwwwwwm..cm", "..mwcwwwwwcmmcm.", "..mwwwwwwccmmm..", "...mcwwwccm.....", "..mmmmmmmmmmm...", ".mdddddddddddm..", "..mmmmmmmmmmm..."], "bottom": ["................", ".....rrrrrr.....", "...rrRRRRRRrr...", "..rRRKKRRRRRRr..", "..rRKwwRRRRRRr..", ".rRRKwyyyyRRRrr.", ".rRRRyykkyyRRrr.", ".rRRRyykyyyRRrr.", ".rRRRyykyyyRrrr.", ".rRRRRyyyyRRrrr.", "..rRRRRRRRRrrr..", "..rrRRRRRrrrrr..", "...rrrrrrrrrr...", ".....rrrrrr.....", "................", "................"], "planilha": ["................", "..FFFFFFFFFF....", "..FwwwwwwwwFF...", "..FGGGGGGGGwF...", "..FwcwcwcwwwF...", "..FcccccccccF.RR", "..FwcwcwcwRRFRRR", "..FcccccccRRRRR.", "..FwcwcwcwwRRR..", "..FcccccccRRRRR.", "..FwcwcwcRRRFRRR", "..FcccccccccF.RR", "..FwwwwwwwwwF...", "..FFFFFFFFFFF...", "................", "................"], "reuniao": ["................", ".kkkkkkkk.......", "kwwwwwwwwk......", "kwssssswwk......", "kwwwwwwwwk......", "kwssswwwwkkkkk..", ".kkwkkkkkyyyyyk.", "...kk..kyYYYYyyk", ".......kyssssyyk", ".......kyyyyyyyk", ".......kyssyyyyk", "........kkkkyykk", "............kk..", "................", "................", "................"], "calendario": ["................", "...k..k..k..k...", ".kkRkkRkkRkkRkk.", ".kRRRRRRRRRRRRk.", ".kRRwRwRRwRRRRk.", ".kpppppppppppdk.", ".kpppppppppppdk.", ".kpppyyyyyppddk.", ".kppyYYYYyypddk.", ".kppyYkkYyypddk.", ".kppyYYkYyypddk.", ".kppyYkYYyypddk.", ".kppyykkkyppddk.", ".kdddddddddddddk", "..kkkkkkkkkkkkk.", "................"], "cadeado": ["................", "................", "......ssss......", ".....sggggs.....", "....sgs..sgs....", "....sgs..sgs....", "...ssssssssss...", "...sllllllllgs..", "...slgggggggsk..", "...slggkkgggsk..", "...slggkkgggsk..", "...slgggkgggsk..", "...sgggggggssk..", "....kkkkkkkkk...", "................", "................"], "bola": ["................", ".....mmmmmm.....", "...mmYYYyyymm...", "..mYYwwYyyyyom..", "..mYwwYyyyyyom..", ".mYYYYyyyyyyyom.", ".mYYyykkyykkyom.", ".mYyyykkyykkyom.", ".myyyyyyyyyyoom.", ".myyykyyyykyoom.", ".myyyykkkkyyoom.", "..moyyyyyyyooom.", "..mmooyyyyooomm.", "...mmoooooomm...", ".....mmmmmm.....", "................"]};
+Object.assign(IC,{
+ livro:["................","...mmmmmmmmmm...","..mRRRRRRRRRRm..","..mRKKRRRRRRRm..","..mRRRRRRRRRRm..","..mRRyyyyyyRRm..","..mRRyYYYYyRRm..","..mRRyyyyyyRRm..","..mRRRRRRRRRRm..","..mRRRRRRRRRRm..","..mrRRRRRRRRRm..","..mrpppppppppm..","..mrpcpcpcpcpm..","...mmmmmmmmmmm..","................","................"],
+ ar:["................","................",".kkkkkkkkkkkkkk.",".kwwwwwwwwwwwwk.",".kwwwwwwwwwGwwk.",".kcccccccccccck.",".kllllllllllllk.","..kkkkkkkkkkkk..","...A..A..A..A...","..A..A..A..A....","...A..A..A..A...","....w..w..w.....","...w.w.w.w.w....","....w..w..w.....","................","................"],
+ trofeu:["................","...YYYYYYYYo....","..yYwYYYYYyoy...","..y.YwYYYyyo.y..","..y.YYYYYyyo.y..","...yyYYYYyoyy...",".....yYYyyo.....","......yyyo......","......yyyo......",".....myyyyom....","....mmmmmmmm....","....mYYYYYYm....","....mmmmmmmm....","................","................","................"],
+ cadeira:["................","....kkkkkkkk....","...kggggggggk...","...kgsssssssk...","...kgsssssssk...","...kgsssssssk...","...kggggggggk...","....kkkkkkkk....","..kkkkkkkkkkkk..","..kggggggggggk..","...kkkkkkkkkk...",".......kk.......",".......kk.......","...kkkkkkkkkk...","..k...k..k...k..","................"],
+ bordado:["................","..kkkkkkkkkkk...",".kwwwwwwwwwwwk..",".kwRRwwwwwwwwk..",".kwwwkkkkkkwwk..",".kwwk......kwk..",".kwwk......kgk..",".kwwk......klk..",".kwwk.......l...",".kwwk.......R...","kkkkkkkkkkkkkkk.","kccccccccccccck.","kkkkkkkkkkkkkkk.","................","................","................"],
+ tv:["................","..kkkkkkkkkkkk..","..kRRRRRRRRRRk..","..kRwwRwRwwwRk..","..kRwRRwRRwRRk..","..kRwwRwRRwRRk..","..kRRRRRRRRRRk..","..kRYYYYYYYRRk..","..kRRRRRRRRRRk..","..kkkkkkkkkkkk..","......kkkk......","....kkkkkkkk....","................","................","................","................"],
+ fumo:["..l....l........",".l.l..l.l.......","..l....l..l.....","..........l.....","....kkkkkkk.....","...kssssssgk....","..ksgssssssgk...","..kssssssssgk...","..kssssssssgk...","..kkkkkkkkkkkkk.","...kgggggggggggk","....kkkkkkkkkkk.","................","................","................","................"]});
+const MI={
+ gear:["....ccc....",".c..ccc..c.","..ccccccc..","..cc...cc..","ccc.....ccc","ccc.....ccc","ccc.....ccc","..cc...cc..","..ccccccc..",".c..ccc..c.","....ccc...."],
+ trophy:["..YYYYYYo..","yyYwYYYyoyy","y.YwYYYyo.y","y.YYYYYyo.y",".yyYYYyyoy.","...yyyyo...","....yyo....","....yyo....","...myyyom..","..mmmmmmm..","..........."],
+ book:[".mmmmmmmmm.","mRRRRRRRRm.","mRKRRRRRRm.","mRRyyyyRRm.","mRRRRRRRRm.","mRRRRRRRRm.","mrRRRRRRRm.","mrRRRRRRRm.","mrpppppppm.","mrpcpcpcpm.",".mmmmmmmmm."],
+ bulb:["...YYYYY...","..YwwYYYY..",".YwYYYYYYo.",".YYYYYYYYo.",".YYYYYYYyo.","..YYYYYyo..","...oyyyo...","...ccccc...","...lllll...","...ccccc...","....lll...."]};
+function icon(k,x,y,o={}){if(!IC[k])return;if(o.dim)X.globalAlpha=.3;map(IC[k],x,y,null,o);X.globalAlpha=1;}
+
+/* ---------- consultores (pixel art de cada um) ---------- */
+const CONSULTORES=[{"num": "05", "nome": "Amanda Silva", "perfil": "de boa", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLLCCCo.......", "......oKCCCCCLCCLCCCco......", "......oKCCCCLLLLCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "...oDhhhhsssssssssssShhhhDo.", "..oAhhhhstssssssssssShhhhAo.", "..oDAhhsthhhsssshhhsSShhADo.", ".oDhAsSsssssssssssssSSSsAhDo", ".oDhhsSeewsssssseweSSSShhDo.", ".oAhhsSseesssssseesSSShhAo..", ".oDAhSssssssssSssssssShADo..", "..oDhAstsssrrSSSrrssSSAhDo..", "..oDhhssssssssssssssSShhDo..", "...oAhhsssmwwwwwmsssShhAo...", "...oDAhssssmmmmmsssSShADo...", "....oDhAoSssssssssSoAhDo....", "......oDhhSSssssSShhDo......", "....oAhDoogsSSSSsgoohhAo....", "....oDADqqgssSSssgqqhADoo...", "...oqDhDpppgssssgpppAhDPPo..", "..oqpDhDpppgssssgppphhDPPPo.", "..oqpoooppppgqqgppppoooPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"A": "#733e39", "C": "#feae34", "D": "#181425", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#3e2731", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#d77643", "s": "#e4a672", "t": "#e8b796", "w": "#ffffff"}}, {"num": "06", "nome": "João Carvalho", "perfil": "de boa", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLCCCCo.......", "......oKCCCCCCLLCCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSGGGGssssGGGGsSSSso...", "...oSsSGewGGGGGGewGSSSSSo...", "...oSsSGeeGssssGeeGSSSSo....", "...oSSsGGGGsssSGGGGssSSo....", ".....oBtsssrrSSSrrssSSo.....", "......oBssmsBBBsmssBSo......", ".......oBssmmmmmssBso.......", ".......osBsssssssssBo.......", "........oSBsBsBsBsBo........", ".........oSBsBsBSBo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#262b44", "C": "#feae34", "G": "#3a4466", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#d77643", "s": "#e4a672", "t": "#e8b796", "w": "#ffffff"}}, {"num": "07", "nome": "Emanuel Alves", "perfil": "complicado", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCCCCCCCo.......", "......oKCCCLLCLLLCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSshhhsssshhhssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "...oSSssssssssSssssssSSo....", ".....oBtsssrrSSSrrssSBo.....", ".....oBBsssBBBBBssssBBo.....", "......oBBsmwwwwwmssBBo......", "......oBBsBmmmmmBssBBo......", ".......ooBBBBBBBBBBoo.......", ".........oBBBBBBBBo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#262b44", "C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#d77643", "s": "#e4a672", "t": "#e8b796", "w": "#ffffff"}}, {"num": "08", "nome": "Biro", "perfil": "complicado", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCCCCCCCo.......", "......oKCCCLLCLLLCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "..oSsSssssssssSssssssSSSo...", "....osstsssrrSSSrrssSSSo....", "....osssssmsBBBsmsssSSSo....", ".....osssssmmmmmssssSSo.....", ".....osssssssssssssSSSo.....", "......osoSssssssssSoSo......", ".........oSSssssSSo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#262b44", "C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#d77643", "s": "#e4a672", "t": "#e8b796", "w": "#ffffff"}}, {"num": "09", "nome": "Jonathan Neris", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCCCCCCCo.......", "......oKCCCLLCLLLCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSseesssssseesSSSSSo...", "...oSsSessessssesseSSSSo....", "...oSSssssssssSssssssSSo....", ".....ostsssrrSSSrrssSSo.....", "......osssssBBBsssssSo......", ".......ossmwwwwwmssso.......", ".......osssmmmmmsssSo.......", "........oSssBBBsssSo........", ".........oSSsBssSSo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#262b44", "C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#d77643", "s": "#e4a672", "t": "#e8b796", "w": "#ffffff"}}, {"num": "10", "nome": "Anderson Carlos", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLLCCCo.......", "......oKCCCCCLCCLCCCco......", "......oKCCCCLLLLCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "...oSSssssssssSssssssSSo....", ".....ostsssrrSSSrrssSSo.....", "......ossssBBBBBssssSo......", ".......ossBsmmmsBssso.......", ".......ossBsssssBssSo.......", "........oSsBBBBBssSo........", ".........oSBBBBBSSo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#262b44", "C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#d77643", "s": "#e4a672", "t": "#e8b796", "w": "#ffffff"}}, {"num": "11", "nome": "Alexsandra Prado", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCCCCCCCo.......", "......oKCCCLLCLLLCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "...oDhhhhsssssssssssShhhhDo.", "..oDhhhhstssssssssssShhhhDo.", "..oDhhhsthhhsssshhhsSShhhDo.", ".oDhhsSsssssssssssssSSSshhDo", ".oDhhsSeewsssssseweSSSShhDo.", ".oDhhsSseesssssseesSSShhDo..", ".oDhhSssssssssSssssssShhDo..", "..oDhhstsssrrSSSrrssSShhDo..", "..oDhhssssssssssssssSShhDo..", "...oDhhsssssmmmsssssShhDo...", "...oDhhssssssssssssSShhDo...", "....oDhhoSssssssssSohhDo....", "......oDhhSSssssSShhDo......", "....oDhDoogsSSSSsgoohhDo....", "....oDhDqqgssSSssgqqhhDoo...", "...oqDhDpppgssssgppphhDPPo..", "..oqpDhDpppgssssgppphhDPPPo.", "..oqpoooppppgqqgppppoooPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"C": "#feae34", "D": "#181425", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#b86f50", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#be4a2f", "s": "#c28569", "t": "#e4a672", "w": "#ffffff"}}, {"num": "12", "nome": "Victor Rodrigues", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLLCCCo.......", "......oKCCCCCLCCLCCCco......", "......oKCCCCLLLLCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSseesssssseesSSSSSo...", "...oSsSessessssesseSSSSo....", "...oSSssssssssSssssssSSo....", ".....ostsssrrSSSrrssSSo.....", ".....ossssssBBBsssssSSo.....", "......osssmwwwwwmsssSo......", "......ossssmmmmmsssSSo......", ".......ooSssBBBsssSoo.......", ".........oSSsBssSSo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgppppgpppppPPPo..", "..oqpppppppgppppgpppbbpPPPo.", "..oqppppppppgPPgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#262b44", "C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#181425", "S": "#c28569", "b": "#feae34", "c": "#f77622", "e": "#262b44", "g": "#262b44", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#262b44", "q": "#3a4466", "r": "#d77643", "s": "#e4a672", "t": "#e8b796", "w": "#ffffff"}}, {"num": "13", "nome": "Guilherme Heleno", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCCCCCCCo.......", "......oKCCCLLCLLLCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "...oSSssssssssSssssssSSo....", ".....ostsssrrSSSrrssSSo.....", ".....ossssssssssssssSSo.....", "......osssmwwwwwmsssSo......", "......ossssmmmmmsssSSo......", ".......ooSssssssssSoo.......", ".........oSSssssSSo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgppppgpppppPPPo..", "..oqpppppppgppppgpppbbpPPPo.", "..oqppppppppgPPgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#181425", "S": "#c28569", "b": "#feae34", "c": "#f77622", "e": "#262b44", "g": "#262b44", "h": "#3e2731", "m": "#a22633", "o": "#3e2731", "p": "#262b44", "q": "#3a4466", "r": "#f6757a", "s": "#e8b796", "t": "#ead4aa", "w": "#ffffff"}}, {"num": "15", "nome": "Lucas Santos", "perfil": "de boa", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCCCCCCCo.......", "......oKCCCLLCLLLCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "...oSSssssssssSssssssSSo....", ".....oBtsssrrSSSrrssSBo.....", "......oBBssBBBBBsssBBo......", ".......oBBBsmmmsBsBBo.......", ".......oBBBsssssBsBBo.......", "........oBBBBBBBBBBo........", ".........oBBBBBBBBo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#733e39", "C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#733e39", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#f6757a", "s": "#e8b796", "t": "#ead4aa", "w": "#ffffff"}}, {"num": "16", "nome": "Camilla Ribeiro", "perfil": "de boa", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCCCCCCCo.......", "......oKCCCLLCLLLCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "...oDhhhhsssssssssssShhhhDo.", "..oDhhhhstssssssssssShhhhDo.", "..oDhhhsthhhsssshhhsSShhhDo.", ".oDhhsSsGGssssssGGssSSSshhDo", ".oDhhsSGewGGGGGGewGSSSShhDo.", ".oDhhsSGeeGssssGeeGSSShhDo..", ".oDhhSssGGssssSsGGsssShhDo..", "..oDhhstsssrrSSSrrssSShhDo..", "..oDhhssssssssssssssSShhDo..", "...oDhhsssmwwwwwmsssShhDo...", "...oDhhssssmmmmmsssSShhDo...", "....oDhhoSssssssssSohhDo....", "......oDhhSSssssSShhDo......", "....oDhDoogsSSSSsgoohhDo....", "....oDhDqqgssSSssgqqhhDoo...", "...oqDhDpppgNNNNgppphhDPPo..", "..oqpDhDpppgssssgppphhDPPPo.", "..oqpoooppppgqqgppppoooPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"C": "#feae34", "D": "#3e2731", "G": "#181425", "K": "#fee761", "L": "#262b44", "N": "#fee761", "P": "#f77622", "S": "#c28569", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#733e39", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#f6757a", "s": "#e8b796", "t": "#ead4aa", "w": "#ffffff"}}, {"num": "17", "nome": "Yasmin Barbosa Marinho", "perfil": "complicado", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCLLLLLCCCo.......", "......oKCCCCLCLLLCCCco......", "......oKCCCCLLLLLCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oYYYYYYYYYYYYYYYYYYo....", ".....ooyyyyyyyyyyyyyyyo.....", "...oDhhhhsssssssssssShhhhDo.", "..oDhhhhstssssssssssShhhhDo.", "..oDhhhsthhhsssshhhsSShhhDo.", ".oDhhsSsGGssssssGGssSSSshhDo", ".oDhhsSGeeGGGGGGeeGSSSShhDo.", ".oDhhsSessessssesseSSShhDo..", ".oDhhSssGGssssSsGGsssShhDo..", "..oDhhstsssrrSSSrrssSShhDo..", "..oDhhsssessssssssssSShhDo..", "...oDhhsssmwwwwwmsssShhDo...", "...oDhhssssmmmmmsssSShhDo...", "....oDhhoSssssssssSohhDo....", "......oDhhSSssssSShhDo......", "....oDhDoogsSSSSsgoohhDo....", "....oDhDqqgssSSssgqqhhDoo...", "...oqDhDpppgssssgppphhDPPo..", "..oqpDhDpppgssssgppphhDPPPo.", "..oqpoooppppgqqgppppoooPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"C": "#262b44", "D": "#181425", "G": "#3a4466", "K": "#3a4466", "L": "#feae34", "P": "#f77622", "S": "#c28569", "Y": "#feae34", "c": "#181425", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#f6757a", "s": "#e8b796", "t": "#ead4aa", "w": "#ffffff", "y": "#f77622"}}, {"num": "18", "nome": "Lucas Mateus", "perfil": "de boa", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCCCCCCCo.......", "......oKCCCLLCLLLCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "..oBBBssssssssSssssssBBBo...", "....oBBBsssrrSSSrrssBBBo....", "....oBBBsssBBBBBssssBBBo....", ".....oBBBsmwwwwwmssBBBo.....", ".....oBBBsBmmmmmBssBBBo.....", "......oBoBBBBBBBBBBoBo......", ".........oBBBBBBBBo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#262b44", "C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#b86f50", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#be4a2f", "s": "#c28569", "t": "#e4a672", "w": "#ffffff"}}, {"num": "19", "nome": "Elaine Thaize Motta Diniz", "perfil": "de boa", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLCCCCo.......", "......oKCCCCCCLLCCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oZZZZZZZZZZZZZZZZZZo....", ".....oozzzzzzzzzzzzzzzo.....", "..DhhhhhhsssssssssssShhhAh.D", "oDhhhhhhstssssssssssShhhhhhD", "oDhhhhhsthhhsssshhhsSShAhAhA", "A.AAAsSsssssssssssssSSSsAh.h", "DhhhhsSeewsssssseweSSSShAhAD", "DhhhhsSseesssssseesSSSAhAhAo", "D.hhhSssssssssSssssssShhhh.o", "oDhhhhstsssrrSSSrrssSShAhADo", "oAAAAAssssmsssssmsssSShhhhDo", "..AAAAAssssmmmmmssssShhhhD..", ".oDhhhhssssssssssssSShAhADo.", "..oDhhhhoSssssssssSoAhAhAo..", "....oAAAAASSssssSShhhhDo....", "..oDhhhDoogsSSSSsgoohAhADo..", "..oAAAADqqgssSSssgqqhhhhDo..", "..oDhhhDpppgppppgpppAhAhAo..", "..oooooopppgppppgpppoooooPo.", "..oqppppppppgPPgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"A": "#733e39", "C": "#feae34", "D": "#181425", "K": "#fee761", "L": "#262b44", "P": "#181425", "S": "#c28569", "Z": "#262b44", "b": "#feae34", "c": "#f77622", "e": "#262b44", "g": "#262b44", "h": "#3e2731", "m": "#a22633", "o": "#3e2731", "p": "#262b44", "q": "#3a4466", "r": "#f6757a", "s": "#e8b796", "t": "#ead4aa", "w": "#ffffff", "z": "#181425"}}, {"num": "20", "nome": "Pamella Victoria", "perfil": "de boa", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCLLLLLCCCo.......", "......oKCCCCLCLLLCCCco......", "......oKCCCCLLLLLCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "...oDhhhhsssssssssssShhhhDo.", "..oAhhhhstssssssssssShhhhAo.", "..oDAhhsthhhsssshhhsSShhADo.", ".oDhAsSsGGssssssGGssSSSsAhDo", ".oDhhsSGewGGGGGGewGSSSShhDo.", ".oAhhsSGeeGssssGeeGSSShhAo..", ".oDAhSssGGssssSsGGsssShADo..", "..oDhAstsssrrSSSrrssSSAhDo..", "..oDhhssssssssssssssSShhDo..", "...oAhhsssmwwwwwmsssShhAo...", "...oDAhssssmmmmmsssSShADo...", "....oDhAoSssssssssSoAhDo....", "......oDhhSSssssSShhDo......", "....oAhDoogsSSSSsgoohhAo....", "....oDADqqgssSSssgqqhADoo...", "...oqDhDpppgssssgpppAhDPPo..", "..oqpDhDpppgssssgppphhDPPPo.", "..oqpoooppppgqqgppppoooPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"A": "#b86f50", "C": "#262b44", "D": "#3e2731", "G": "#3a4466", "K": "#3a4466", "L": "#feae34", "P": "#f77622", "S": "#c28569", "c": "#181425", "e": "#262b44", "g": "#fee761", "h": "#733e39", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#f6757a", "s": "#e8b796", "t": "#ead4aa", "w": "#ffffff"}}, {"num": "21", "nome": "Victor Santos", "perfil": "de boa", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLCCCCo.......", "......oKCCCCCCLLCCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSGGGGssssGGGGsSSSso...", "...oSsSGewGGGGGGewGSSSSSo...", "...oSsSGeeGssssGeeGSSSSo....", "..oBBBsGGGGsssSGGGGssBBBo...", "....oBBBsssrrSSSrrssBBBo....", "....oBBBsssBBBBBssssBBBo....", ".....oBBBsmwwwwwmssBBBo.....", ".....oBBBsBmmmmmBssBBBo.....", "......oBoBBBBBBBBBBoBo......", ".........oBBBBBBBBo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#262b44", "C": "#feae34", "G": "#181425", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#d77643", "s": "#e4a672", "t": "#e8b796", "w": "#ffffff"}}, {"num": "22", "nome": "Galeguinho", "perfil": "de boa", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLCCCCo.......", "......oKCCCCCCLLCCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSGGGGssssGGGGsSSSso...", "...oSsSGewGGGGGGewGSSSSSo...", "...oSsSGeeGssssGeeGSSSSo....", "...oSSsGGGGsssSGGGGssSSo....", ".....ostsssrrSSSrrssSSo.....", ".....osssssBBBBBssssSSo.....", "......osssssmmmsssssSo......", "......ossssssssssssSSo......", ".......ooSsBBBBBssSoo.......", ".........oSBBBBBSSo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#262b44", "C": "#feae34", "G": "#181425", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#b86f50", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#be4a2f", "s": "#c28569", "t": "#e4a672", "w": "#ffffff"}}, {"num": "24", "nome": "Ana Beatriz", "perfil": "de boa", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLLCCCo.......", "......oKCCCCCLCCLCCCco......", "......oKCCCCLLLLCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShhoo...", ".....ohhstssssssssssShhhDo..", ".....ohsthhhsssshhhsSShhDo..", "....osSsssssssssssssSSShDo..", "...oSsSeewsssssseweSSSShDo..", "...oSsSseesssssseesSSShhDo..", "...oSSssssssssSssssssShhDo..", "...Q.ostsssrrSSSrrssSShhQo..", ".....ossssssssssssssSShhDo..", "......osssmwwwwwmsssSo.hDo..", "......ossssmmmmmsssSSo.oo...", ".......ooSssssssssSoo.......", ".........oSSssssSSo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"C": "#feae34", "D": "#3e2731", "K": "#fee761", "L": "#262b44", "P": "#f77622", "Q": "#fee761", "S": "#c28569", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#733e39", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#d77643", "s": "#e4a672", "t": "#e8b796", "w": "#ffffff"}}, {"num": "25", "nome": "Andinho", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCCCCCCCo.......", "......oKCCCLLCLLLCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "..oSsSssssssssSssssssSSSo...", "....osstsssrrSSSrrssSSSo....", "....osssssssssssssssSSSo....", ".....ossssmwwwwwmsssSSo.....", ".....osssssmmmmmsssSSSo.....", "......osoSssssssssSoSo......", ".........oSSssssSSo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#3e2731", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#f6757a", "s": "#e8b796", "t": "#ead4aa", "w": "#ffffff"}}, {"num": "26", "nome": "Kerolly Daria Dantas Fonseca", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCLLLLLCCCo.......", "......oKCCCCLCLLLCCCco......", "......oKCCCCLLLLLCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCYCCYCCYCCYCCYCCYCo....", ".....ooccccccccccccccco.....", "...oDhhhhsssssssssssShhhhDo.", "..oDhhhhstssssssssssShhhhDo.", "..oDhhhsthhhsssshhhsSShhhDo.", ".oDhhsSsssssssssssssSSSshhDo", ".oDhhsSeewsssssseweSSSShhDo.", ".oDhhsSseesssssseesSSShhDo..", ".oDhhSssssssssSssssssShhDo..", "..oDhhstsssrrSSSrrssSShhDo..", "..oDhhssssssssssssssSShhDo..", "...oDhhsssmwwwwwmsssShhDo...", "...oDhhssssmmmmmsssSShhDo...", "....oDhhoSssssssssSohhDo....", "......oDhhSSssssSShhDo......", "....oDhDoogsSSSSsgoohhDo....", "....oDhDqqgssSSssgqqhhDoo...", "...oqDhDpppgppppgppphhDPPo..", "..oqpDhDpppgppppgppphhDPPPo.", "..oqpoooppppgPPgppppoooPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"C": "#262b44", "D": "#181425", "K": "#3a4466", "L": "#feae34", "P": "#181425", "S": "#733e39", "Y": "#feae34", "c": "#181425", "e": "#262b44", "g": "#262b44", "h": "#262b44", "m": "#a22633", "o": "#181425", "p": "#262b44", "q": "#3a4466", "r": "#b86f50", "s": "#b86f50", "t": "#c28569", "w": "#ffffff"}}, {"num": "27", "nome": "Jailton Junior", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLCCCCo.......", "......oKCCLCLCLLLCLCco......", "......oKCLCLCLCLCLCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "...oBBBsssssssSsssssBBBo....", ".....oBBBssrrSSSrrsBBBo.....", ".....oBBBssBBBBBsssBBBo.....", "......oBBBmwwwwwmsBBBo......", "......oBBBBmmmmmBsBBBo......", ".......ooBBBBBBBBBBoo.......", ".........oBBBBBBBBo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#733e39", "C": "#124e89", "K": "#0099db", "L": "#ffffff", "P": "#f77622", "S": "#c28569", "b": "#262b44", "c": "#262b44", "e": "#262b44", "g": "#fee761", "h": "#733e39", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#f6757a", "s": "#e8b796", "t": "#ead4aa", "w": "#ffffff"}}, {"num": "28", "nome": "Giovani Ferreira", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLLCCCo.......", "......oKCCCCCLCCLCCCco......", "......oKCCCCLLLLCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "...oSSssssssssSssssssSSo....", ".....oBtsssrrSSSrrssSSo.....", ".....osBssssssssssssSBo.....", "......osBsmwwwwwmsssBo......", "......oBsssmmmmmsssBSo......", ".......ooSBsBBBsBsBoo.......", ".........oSBsBsBSBo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#181425", "C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#3e2731", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#181425", "p": "#feae34", "q": "#fee761", "r": "#733e39", "s": "#733e39", "t": "#b86f50", "w": "#ffffff"}}, {"num": "29", "nome": "Igor Neves", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCCCCCCCo.......", "......oKCCCLLCLLLCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSseesssssseesSSSSSo...", "...oSsSessessssesseSSSSo....", "...oSSssssssssSssssssSSo....", ".....ostsssrrSSSrrssSSo.....", ".....ossssssBBBsssssSSo.....", "......osssmwwwwwmsssSo......", "......ossssmmmmmsssSSo......", ".......ooSssssssssSoo.......", ".........oSSssssSSo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#262b44", "C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#d77643", "s": "#e4a672", "t": "#e8b796", "w": "#ffffff"}}, {"num": "30", "nome": "TH", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLLCCCo.......", "......oKCCCCCLCCLCCCco......", "......oKCCCCLLLLCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsGGssssssGGssSSSso...", "...oSsSGewGGGGGGewGSSSSSo...", "...oSsSGeeGssssGeeGSSSSo....", "...oSSssGGssssSsGGsssSSo....", ".....ostsssrrSSSrrssSSo.....", "......osssssBBBsssssSo......", ".......ossssmmmssssso.......", ".......osssssssssssSo.......", "........oSXsBBBssXSo........", ".........oXXsBssSXo.........", "......ooooNXXSSXXNoooo......", "....ooqqqqNssSSssNqqqPPoo...", "...oqqpppppNppppNpppppPPPo..", "..oqpppppppgNNNNgpppbbpPPPo.", "..oqppppppppgPPgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#3e2731", "C": "#feae34", "G": "#3a4466", "K": "#fee761", "L": "#262b44", "N": "#ffffff", "P": "#181425", "S": "#c28569", "X": "#3e2731", "b": "#feae34", "c": "#f77622", "e": "#262b44", "g": "#262b44", "h": "#3e2731", "m": "#a22633", "o": "#3e2731", "p": "#262b44", "q": "#3a4466", "r": "#f6757a", "s": "#e8b796", "t": "#ead4aa", "w": "#ffffff"}}, {"num": "31", "nome": "Emilly Oliveira", "perfil": "complicado", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCCCCCCCo.......", "......oKCCCLLCLLLCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "...oDhhhhsssssssssssShhhhDo.", "..oDhhhhstssssssssssShhhhDo.", "..oDhhhsthhhsssshhhsSShhhDo.", ".oDhhsSshhhsssshhhssSSSshhDo", ".oDhhsSeewsssssseweSSSShhDo.", ".oDhhsSseesssssseesSSShhDo..", ".oDhhSssssssssSssssssShhDo..", "..oDhhstsssrrSSSrrssSShhDo..", "..oDhhssssssssssssssSShhDo..", "...oDhhsssmwwwwwmsssShhDo...", "...oDhhssssmmmmmsssSShhDo...", "....oDhhoSssssssssSohhDo....", "......oDhhSSssssSShhDo......", "....oDhDoogsSSSSsgoohhDo....", "....oDhDqqgssSSssgqqhhDoo...", "...oqDhDpppgssssgppphhDPPo..", "..oqpDhDpppgssssgppphhDPPPo.", "..oqpoooppppgqqgppppoooPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"C": "#feae34", "D": "#181425", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#d77643", "s": "#e4a672", "t": "#e8b796", "w": "#ffffff"}}, {"num": "33", "nome": "Taynara Soares", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLCCCCo.......", "......oKCCCCCCLLCCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShhoo...", ".....ohhstssssssssssShhhDo..", ".....ohsthhhsssshhhsSShhDo..", "....osSsGGssssssGGssSSShDo..", "...oSsSGeeGGGGGGeeGSSSShDo..", "...oSsSessessssesseSSShhDo..", "..oSsSssGGssssSsGGsssShhDSo.", "...QosstsssrrSSSrrssSShhQSo.", "....osssssssssssssssSShhDSo.", ".....ossssmwwwwwmsssSo.hDSo.", ".....osssssmmmmmsssSSo.oSo..", "......osoSssssssssSoSo......", ".........oSSssssSSo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"C": "#feae34", "D": "#181425", "G": "#3a4466", "K": "#fee761", "L": "#262b44", "P": "#f77622", "Q": "#fee761", "S": "#b86f50", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#be4a2f", "s": "#c28569", "t": "#e4a672", "w": "#ffffff"}}, {"num": "34", "nome": "Jonatas Mauricio de Mederos", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLLCCCo.......", "......oKCCCCCLCCLCCCco......", "......oKCCCCLLLLCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "...oSSssssssssSssssssSSo....", ".....ostsssrrSSSrrssSSo.....", ".....osssssBBBBBssssSSo.....", "......osssmwwwwwmsssSo......", "......ossssmmmmmsssSSo......", ".......ooSssBBBsssSoo.......", ".........oSSsBssSSo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#733e39", "C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#733e39", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#f6757a", "s": "#e8b796", "t": "#ead4aa", "w": "#ffffff"}}, {"num": "35", "nome": "Cleyton Silva", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLLCCCo.......", "......oKCCCCCLCCLCCCco......", "......oKCCCCLLLLCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "...oBBBsssssssSsssssBBBo....", ".....oBBBssrrSSSrrsBBBo.....", "......oBBBsBBBBBssBBBo......", ".......oBBmwwwwwmBBBo.......", ".......oBBBmmmmmBBBBo.......", "........oBBBBBBBBBBo........", ".........oBBBBBBBBo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#181425", "C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#733e39", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#181425", "p": "#feae34", "q": "#fee761", "r": "#b86f50", "s": "#b86f50", "t": "#c28569", "w": "#ffffff"}}, {"num": "36", "nome": "GV", "perfil": "o mais complicado de todos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCCCCCCCo.......", "......oKCCCLLCLLLCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "...oBBBsssssssSsssssBBBo....", ".....oBBBssrrSSSrrsBBBo.....", ".....oBBBssBBBBBsssBBBo.....", "......oBBBmwwwwwmsBBBo......", "......oBBBBmmmmmBsBBBo......", ".......ooBBBBBBBBBBoo.......", ".........oBBBBBBBBo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#262b44", "C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#f6757a", "s": "#e8b796", "t": "#ead4aa", "w": "#ffffff"}}, {"num": "37", "nome": "Vitor Varela", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLLCCCo.......", "......oKCCCCCLCCLCCCco......", "......oKCCCCLLLLCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSGGGGssssGGGGsSSSso...", "...oSsSGewGGGGGGewGSSSSSo...", "...oSsSGeeGssssGeeGSSSSo....", "...oBBBGGGGsssSGGGGsBBBo....", ".....oBBBssrrSSSrrsBBBo.....", ".....oBBBssBBBBBsssBBBo.....", "......oBBBmwwwwwmsBBBo......", "......oBBBBmmmmmBsBBBo......", ".......ooBBBBBBBBBBoo.......", ".........oBBBBBBBBo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#262b44", "C": "#f77622", "G": "#3a4466", "K": "#feae34", "L": "#262b44", "P": "#f77622", "S": "#c28569", "b": "#262b44", "c": "#be4a2f", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#d77643", "s": "#e4a672", "t": "#e8b796", "w": "#ffffff"}}, {"num": "38", "nome": "Sabrina Oliveira", "perfil": "complicado", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCCCCCCCo.......", "......oKCCCLLCLLLCCCco......", "......oKCCCCCCCCCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "...oDhhhhsssssssssssShhhhDo.", "..oDhhhhstssssssssssShhhhDo.", "..oDhhhsthhhsssshhhsSShhhDo.", ".oDhhsSsssssssssssssSSSshhDo", ".oDhhsSeewsssssseweSSSShhDo.", ".oDhhsSseesssssseesSSShhDo..", ".oDhhSssssssssSssssssShhDo..", "..oDhhstsssrrSSSrrssSShhDo..", "..oDhhssssmsssssmsssSShhDo..", "...oDhhssssmmmmmssssShhDo...", "...oDhhssssssssssssSShhDo...", "....oDhhoSssssssssSohhDo....", "......oDhhSSssssSShhDo......", "....oDhDoogsSSSSsgoohhDo....", "....oDhDqqgssSSssgqqhhDoo...", "...oqDhDpppgssssgppphhDPPo..", "..oqpDhDpppgssssgppphhDPPPo.", "..oqpoooppppgqqgppppoooPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"C": "#feae34", "D": "#181425", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#f6757a", "s": "#e8b796", "t": "#ead4aa", "w": "#ffffff"}}, {"num": "39", "nome": "Luiz Cavalcante", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLLCCCo.......", "......oKCCCCCLCCLCCCco......", "......oKCCCCLLLLCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "..oSsSssssssssSssssssSSSo...", "....osstsssrrSSSrrssSSSo....", "....osssssmsssssmsssSSSo....", ".....osssssmmmmmssssSSo.....", ".....osssssssssssssSSSo.....", "......osoSssssssssSoSo......", ".........oSSssssSSo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#b86f50", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#be4a2f", "s": "#c28569", "t": "#e4a672", "w": "#ffffff"}}, {"num": "40", "nome": "Paulo Júnior", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLLCCCo.......", "......oKCCCCCLCCLCCCco......", "......oKCCCCLLLLCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "..oSsSssssssssSssssssSSSo...", "....oBstsssrrSSSrrssSSBo....", "....oBBssssBBBBBssssSBBo....", ".....oBBssmwwwwwmsssBBo.....", ".....oBBssBmmmmmBssSBBo.....", "......oBoBBBBBBBBBBoBo......", ".........oBBBBBBBBo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#262b44", "C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#b86f50", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#262b44", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#be4a2f", "s": "#c28569", "t": "#e4a672", "w": "#ffffff"}}, {"num": "41", "nome": "Caio Targino", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLLCCCo.......", "......oKCCCCCLCCLCCCco......", "......oKCCCCLLLLCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "......ohhsssssssssssShho....", ".....ohhstssssssssssShho....", ".....ohsthhhsssshhhsSSho....", "....osSsssssssssssssSSSso...", "...oSsSsewssssssewsSSSSSo...", "...oSsSseesssssseesSSSSo....", "...oSSssssssssSssssssSSo....", ".....oBtsssrrSSSrrssSBo.....", ".....oBBsssBBBBBssssBBo.....", "......oBBsmwwwwwmssBBo......", "......oBBsBmmmmmBssBBo......", ".......ooBBBBBBBBBBoo.......", ".........oBBBBBBBBo.........", "......oooogsSSSSsgoooo......", "....ooqqqqgssSSssgqqqPPoo...", "...oqqpppppgssssgpppppPPPo..", "..oqpppppppgssssgpppbbpPPPo.", "..oqppppppppgqqgppppbbpPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"B": "#733e39", "C": "#feae34", "K": "#fee761", "L": "#262b44", "P": "#f77622", "S": "#c28569", "b": "#262b44", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#733e39", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#f6757a", "s": "#e8b796", "t": "#ead4aa", "w": "#ffffff"}}, {"num": "42", "nome": "Fernanda Araújo", "perfil": "mais ou menos", "mapa": ["..........oooooooo..........", "........ooKKCCCCCCoo........", ".......oKKCCCCLLLCCCo.......", "......oKCCCCCLCCLCCCco......", "......oKCCCCLLLLCCCCco......", "......oCCCCCCCCCCCCCcco.....", ".....oocccccccccccccccoo....", "....oCCCCCCCCCCCCCCCCCCo....", ".....ooccccccccccccccco.....", "...oDhhhhsssssssssssShhhhDo.", "..oDhhhhstssssssssssShhhhDo.", "..oDhhhsthhhsssshhhsSShhhDo.", ".oDhhsSsssssssssssssSSSshhDo", ".oDhhsSeewsssssseweSSSShhDo.", ".oDhhsSseesssssseesSSShhDo..", ".oDhhSssssssssSssssssShhDo..", "..oDhhstsssrrSSSrrssSShhDo..", "..oDhhssssssssssssssSShhDo..", "...oDhhsssmwwwwwmsssShhDo...", "...oDhhssssmmmmmsssSShhDo...", "....oDhhoSssssssssSohhDo....", "......oDhhSSssssSShhDo......", "....oDhDoogsSSSSsgoohhDo....", "....oDhDqqgssSSssgqqhhDoo...", "...oqDhDpppgNNNNgppphhDPPo..", "..oqpDhDpppgssssgppphhDPPPo.", "..oqpoooppppgqqgppppoooPPPo.", ".oqppppppppppgPpppppppppPPPo", ".oqpppppppppppPppppppppppPPo", ".oqpppppppppppgpppppppppppPo"], "paleta": {"C": "#feae34", "D": "#3e2731", "K": "#fee761", "L": "#262b44", "N": "#fee761", "P": "#f77622", "S": "#c28569", "c": "#f77622", "e": "#262b44", "g": "#fee761", "h": "#733e39", "m": "#a22633", "o": "#3e2731", "p": "#feae34", "q": "#fee761", "r": "#d77643", "s": "#e4a672", "t": "#e8b796", "w": "#ffffff"}}];
+const CNS=CONSULTORES.filter(c=>c.perfil!=='equipe');
+const POOL={boa:CNS.filter(c=>c.perfil==='de boa'),medio:CNS.filter(c=>c.perfil==='mais ou menos'),dif:CNS.filter(c=>c.perfil==='complicado'),gv:CNS.filter(c=>c.perfil==='o mais complicado de todos')};
+const EYES=[[8,13],[9,13],[8,14],[9,14],[16,13],[17,13],[16,14],[17,14]];
+function faceMap(mapa,kind){if(kind==='idle')return mapa;const g=mapa.map(r=>[...r]);const set=(x,y,c)=>{if(g[y]&&g[y][x]!==undefined&&g[y][x]!=='.')g[y][x]=c;};
+ const pele=(x,y)=>{if(g[y][x]!=='V'&&g[y][x]!=='G')g[y][x]='s';};
+ const olhos=()=>{EYES.forEach(([x,y])=>pele(x,y));[7,10,15,18].forEach(x=>{if(g[13][x]==='e')pele(x,13);if(g[14][x]==='e')pele(x,14);});};
+ if(kind==='hit'){olhos();[7,8,9,10,15,16,17,18].forEach(x=>{if(g[14][x]!=='G')g[14][x]='e';});
+  for(let x=11;x<=15;x++){g[18][x]='v';g[19][x]=(x>=12&&x<=14)?'m':g[19][x]==='m'||g[19][x]==='w'?'s':g[19][x];}}
+ if(kind==='blink'){olhos();[8,9,16,17].forEach(x=>g[14][x]='e');}
+ if(kind==='sheepish'){olhos();[8,9,16,17].forEach(x=>{if(g[15][x]!=='G'&&g[15][x]!=='B')g[15][x]='e';else g[14][x]='e';});
+  for(let x=10;x<=16;x++){if('mwv'.includes(g[18][x]))g[18][x]='s';if('mwv'.includes(g[19][x]))g[19][x]='s';}for(let x=12;x<=14;x++)g[19][x]='m';}
+ return g.map(r=>r.join(''));}
+const SPC={};
+const COLD={s:'#c0cbdc',S:'#8b9bb4',t:'#ffffff',r:'#2ce8f5'};
+function spriteDe(c,kind,white,cold){const key=c.num+'|'+kind+'|'+(white?1:0)+'|'+(cold?1:0);if(SPC[key])return SPC[key];
+ const cv=document.createElement('canvas');cv.width=28;cv.height=30;const g=cv.getContext('2d');const pal=Object.assign({v:'#3e2731'},c.paleta,cold?COLD:{});
+ faceMap(c.mapa,kind).forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='.')return;g.fillStyle=white?'#ffffff':(pal[ch]||E[ch]||'#ff00ff');g.fillRect(i,j,1,1);}));
+ return SPC[key]=cv;}
+
+/* ---------- equipe 10x17 ---------- */
+const TS=["...oooo...","..oKCCCo..","..oCCCCCoo","..ohssSo..","..oseseSo.","..osssSSo.","...oSSSo..","..oqpppPo.",".oqpppppPo",".oppXpppPo",".osppppPso","..oppppPo.","..oddddDo.","..oddoddo.","..odo.odo.","..odo.odo.",".ooo..ooo."];
+const TEAM={estag:{K:'#fee761',C:'#feae34',p:'#ffffff',P:'#c0cbdc',q:'#ffffff',X:'#feae34',d:'#5a6988',D:'#3a4466'},
+ apr:{K:'#2ce8f5',C:'#0099db',p:'#63c74d',P:'#3e8948',q:'#a0e070',X:'#63c74d',d:'#733e39',D:'#3e2731'},
+ clt:{K:'#5a6988',C:'#3a4466',p:'#0099db',P:'#124e89',q:'#2ce8f5',X:'#124e89',d:'#3a4466',D:'#262b44'},
+ ger:{K:'#733e39',C:'#3e2731',p:'#ead4aa',P:'#c28569',q:'#ffffff',X:'#e43b44',d:'#262b44',D:'#181425'},
+ coo:{K:'#b55088',C:'#68386c',p:'#c0cbdc',P:'#8b9bb4',q:'#ffffff',X:'#b86f50',d:'#3a4466',D:'#262b44'},
+ dir:{K:'#ead4aa',C:'#e4a672',h:'#feae34',s:'#e8b796',S:'#c28569',p:'#262b44',P:'#181425',q:'#3a4466',X:'#feae34',d:'#262b44',D:'#181425'},
+ rh:{K:'#b55088',C:'#68386c',p:'#ffffff',P:'#c0cbdc',q:'#ffffff',X:'#e43b44',d:'#3a4466',D:'#262b44'},
+ fin:{K:'#63c74d',C:'#3e8948',p:'#c0cbdc',P:'#8b9bb4',q:'#ffffff',X:'#63c74d',d:'#262b44',D:'#181425'},
+ carbone:{K:'#3a4466',C:'#181425',p:'#262b44',P:'#181425',q:'#3a4466',X:'#feae34',d:'#181425',D:'#181425'},
+ clebinho:{K:'#e43b44',C:'#a22633',p:'#0099db',P:'#124e89',q:'#2ce8f5',X:'#fee761',d:'#733e39',D:'#3e2731'},
+ ia:{K:'#c0cbdc',C:'#8b9bb4',h:'#5a6988',s:'#c0cbdc',S:'#8b9bb4',e:'#2ce8f5',p:'#5a6988',P:'#3a4466',q:'#8b9bb4',X:'#2ce8f5',d:'#3a4466',D:'#262b44'},
+ ceo:{K:'#262b44',C:'#181425',p:'#181425',P:'#181425',q:'#3a4466',X:'#fee761',d:'#181425',D:'#181425'}};
+const SKIN=[['#e8b796','#c28569'],['#b86f50','#733e39'],['#ead4aa','#e4a672'],['#c28569','#b86f50']];
+function teamSprite(k,x,y,i,flip,solid){const s=SKIN[i%4];map(TS,x,y,Object.assign({o:'#3e2731',h:'#3e2731',s:s[0],S:s[1],e:'#262b44'},TEAM[k]),{flip,solid});}
+const NOME_EQ=i=>i===5?'Diretora comercial':TXT.equipe[i][0];
+
+/* ---------- efeitos ---------- */
+const FX={
+ star:["...Y...","..YwY..","YYwwwYY","..YwY..","...Y..."],bigstar:["....Y....","....Y....","...YwY...","YYYwwwYYY","...YwY...","....Y....","....Y...."],
+ puff:[".cwwc.","cwwwwc","cwwwwc",".cccc."],snow:[".w.","wAw",".w."],key:["ccc","cgc","ggg"],spark:["..w..","..Y..","wYwYw","..Y..","..w.."],dizzy:[".Y.","YwY",".Y."],
+ minicap:[".AAA.","AAAAA","...BB"],drop:[".A.","AAA",".A."],
+ phone:["..oooooooo..",".oYYYYYYYYo.","oYYwYYYYYYyo","oyyooooooyyo",".oo.yyyy.oo.","...yYYYYy...","..yYkYkYYy..","..yYYkYkYy..","..yyyyyyyy..","...oooooo..."],
+ cap:["..vvvvv..",".vAAAAAv.","vAHAAAABv","vAAAAABBv","vvvvvvvvv",".vvBBBBBBv"],ball:[".Y.","YyY",".y."],
+ caixa:[".mmmmmmmmmm.","mttttptttttm","mmmmmpmmmmmm","mttttptttddm","mttttptttddm","mmmmmmmmmmmm"]};
+const EMB=[[0,0],[1,0],[2,0],[0,1],[0,2],[1,2],[2,2],[2,3],[0,4],[1,4],[2,4],[4,0],[5,0],[4,1],[6,1],[4,2],[5,2],[4,3],[6,3],[4,4],[5,4]];
+const PROPS=['mao','regua','fita','caixa','catalogo','teclado','celular','ar','trofeu','cadeira','bordado','tv','fumo'];
+
+/* ===================== ESTADO ===================== */
+let S=novoEstado();let M=mods(S);
+let SX=3,SY=48,SW=182,SH=103;const MAINV=[3,48,182,103],MAXV=[-11,0,171,90];
+const RT={screen:'main',hp:1,hpMax:1,cons:null,ultimo:null,phase:'in',pt:0,cx:-130,face:'idle',faceT:0,bossT:0,bossMax:30,auto:true,
+ combo:0,lastTap:0,fala:null,lead:null,leadT:120,cafeT:480,pedidoT:600,pedido:null,buffLead:0,buffCafe:0,hover:null,tab:0,mult:0,scroll:[0,0],
+ shown:0,bump:0,lvFlash:0,newsI:Math.floor(Math.random()*50),newsX:0,idleT:0,blinkT:3,emb:0,maxCons:null,maxGain:0,glos:{tab:0,pag:0,sel:0},teamT:[.5,1.1,.8,1.6],teamA:[0,0,0,0],dpsAcc:0,
+ rowFlash:{},melFlash:0,dirty:true};
+let FXL=[],shake={a:0,t:0},flashT=0,squashT=0,knock=0,hitstop=0,banner=null,time=0,MT=0;
+function rnd(a,b){return a+Math.random()*(b-a);}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function say(t,d){RT.fala={t,life:d||2.2,age:0};}
+function avisa(t,st,life){banner={t,age:0,life:life||1.6,st:st||'gold'};}
+function recalc(){M=mods(S);RT.dirty=true;}
+function consPos(){return {x:SX+77+RT.cx,y:SY+38};}
+function andar(){return Math.floor((S.lvl-1)/50)+1;}
+
+function escolher(n){if(RT.screen==='max')return RT.maxCons;
+ if(ehAndar(n))return POOL.gv[0];if(ehDificil(n))return POOL.dif[(n/5)%POOL.dif.length];
+ const pool=n<=10?POOL.boa:POOL.boa.concat(POOL.medio);let c;do{c=pick(pool);}while(pool.length>1&&c===RT.ultimo);return c;}
+function novoConsultor(){const c=escolher(S.lvl);RT.ultimo=c;RT.cons=c;RT.hpMax=fumosNivel(S.lvl,M);RT.hp=RT.hpMax;RT.emb=0;
+ RT.bossMax=tempoBoss(S.lvl,M);RT.bossT=ehDificil(S.lvl)?RT.bossMax:0;RT.phase='in';RT.pt=0;RT.cx=-130;RT.face='idle';RT.fala=null;
+ if(!S.cons[c.num]){S.cons[c.num]={v:1,c:0};if(RT.screen==='main')avisa('Novo no glossário: '+c.nome,'gold',1.8);}
+ if(ehDificil(S.lvl))setTimeout(()=>say(pick(TXT.falas['Consultor difícil entrando']),2.6),450);}
+function ganha(v){S.desc+=v;S.total+=v;if(RT.screen==='max')RT.maxGain+=v;}
+
+/* ---------- tapa ---------- */
+function tapa(bx,by){if(RT.phase!=='idle')return;const now=time;
+ const comboWin=1*M.comboT;RT.combo=(now-RT.lastTap<comboWin)?RT.combo+1:0;RT.lastTap=now;S.st.maxCombo=Math.max(S.st.maxCombo,RT.combo);
+ const crit=Math.random()<M.crit;let d=danoTapa(S,M)*(1+Math.min(M.combo,RT.combo*0.01));if(crit)d*=M.critm;if(RT.buffLead>0)d*=7;if(RT.buffCafe>0)d*=10;if(ehDificil(S.lvl)&&RT.screen!=='max')d*=M.boss;
+ S.st.taps++;if(crit)S.st.crits++;RT.idleT=0;
+ const v=d*ECON.GAIN;ganha(v);if(RT.screen!=='max')RT.hp-=d;
+ const c=consPos();
+ FXL.push({type:'num',x:bx,y:by-6,v:'+'+fmt(v),age:0,life:.9,k:crit?2:1,col:crit?'#fee761':(RT.buffLead>0?'#feae34':'#ffffff')});
+ FXL.push({type:'star',x:bx,y:by,age:0,life:crit?.16:.09,big:crit});
+ for(let i=0;i<(crit?4:1);i++)FXL.push({type:'ball',x0:bx,y0:by,age:-i*.05,life:.6+rnd(0,.15),arc:rnd(20,40)});
+ if(!S.reduce){flashT=crit?3/60:1/60;shake={a:crit?5:1,t:crit?.2:.08};}
+ squashT=crit?.14:.1;knock=(bx<c.x+14?2:-2);if(crit)hitstop=4/60;
+ RT.face='hit';RT.faceT=.18;
+ const owned=PROPS.map((k,i)=>i).filter(i=>S.tp[i]>0);propFX(pick(owned.length?owned:[0]),c);
+ if(crit)say(pick(TXT.falas['No crítico']),1.4);else if(S.st.taps%5===0)say(pick(TXT.falas['Ao apanhar (desculpa por um fumo)']));
+ if(S.som)sndHit(PROPS.indexOf(FXL[FXL.length-1].k),crit);
+ if(RT.hp<=0)cobrar();}
+function propFX(kind,c){const k=PROPS[kind];const d={mao:.35,regua:.6,fita:1.5,caixa:1.4,catalogo:1.2,teclado:.9,celular:1.1,ar:1.6,trofeu:1,cadeira:.8,bordado:1.4,tv:1.6,fumo:1.8}[k];
+ if(FXL.filter(f=>f.type==='prop').length>3)FXL=FXL.filter(f=>f.type!=='prop'||f.k==='mao');
+ if(k==='catalogo')for(let i=0;i<5;i++)FXL.push({type:'cap',x:c.x+rnd(-6,30),y:SY-6-rnd(0,20),vx:rnd(-8,8),vy:rnd(0,10),age:0,life:1.4,col:pick([['#feae34','#f77622'],['#e43b44','#a22633'],['#0099db','#124e89'],['#63c74d','#3e8948']]),bounced:0});
+ if(k==='teclado')for(let i=0;i<6;i++)FXL.push({type:'key',x:c.x+14,y:c.y+10,vx:rnd(-50,50),vy:rnd(-70,-25),age:0,life:1});
+ if(k==='trofeu')for(let i=0;i<4;i++)FXL.push({type:'spark',x:c.x+rnd(0,28),y:c.y+rnd(-4,20),age:-rnd(0,.4),life:.4});
+ if(k==='fumo')for(let i=0;i<8;i++)FXL.push({type:'smoke',x:c.x+14+rnd(-30,30),y:c.y+rnd(-4,26),vx:rnd(-6,6),vy:rnd(-6,-2),age:-rnd(0,.5),life:1.5});
+ FXL.push({type:'prop',k,age:0,life:d,side:Math.random()<.5?1:-1});}
+function cobrar(){if(RT.screen==='max')return;const c=RT.cons;RT.phase='relief';RT.pt=0;RT.face='sheepish';
+ S.st.cobrados++;S.cons[c.num]=S.cons[c.num]||{v:1,c:0};S.cons[c.num].c++;if(S.cons[c.num].c===100)avisa('Ficha completa: '+c.nome+'! +1%','gold',2);
+ const bonus=RT.hpMax*ECON.GAIN*0.2*M.tudo;ganha(bonus);const p=consPos();
+ FXL.push({type:'num',x:p.x+14,y:p.y-2,v:'+'+fmt(bonus),age:0,life:1.4,k:1,col:'#fee761'});
+ for(let i=0;i<10;i++)FXL.push({type:'ball',x0:p.x+rnd(0,28),y0:p.y+rnd(0,20),age:-i*.04,life:.7,arc:rnd(20,50)});
+ if(ehDificil(S.lvl)){S.st.dificeis++;say(pick(TXT.falas['Consultor difícil cobrado']),1.6);avisa('Consultor difícil cobrado!','gold');
+  for(let i=0;i<30;i++)FXL.push({type:'conf',x:SX+SW/2,y:SY+30,vx:rnd(-90,90),vy:rnd(-110,-30),age:0,life:1.4,col:pick(['#fee761','#e43b44','#0099db','#63c74d','#f6757a'])});
+  if(!S.reduce)shake={a:5,t:.3};if(S.som)SND.nivel();S.kills=ECON.KILLS;}
+ else{say(pick(TXT.falas['Ao sair (fumos cobrados)']),1.2);if(S.som)SND.alivio();S.kills++;}
+ if(S.kills>=ECON.KILLS){S.maxLvl=Math.max(S.maxLvl,S.lvl+1);if(RT.auto){S.lvl++;S.kills=0;RT.lvFlash=.8;setTimeout(()=>avisa('Nível '+S.lvl+'!','gold',1.2),700);if(S.som)setTimeout(()=>SND.nivel(),700);}else S.kills=ECON.KILLS;}
+ recalc();}
+function escapou(){S.st.falhas++;say(pick(TXT.falas['Consultor difícil escapou (tempo acabou)']),2);avisa('Ele escapou. Volte um nível e junte força.','red',2);
+ RT.phase='out';RT.pt=0;S.lvl=Math.max(1,S.lvl-1);S.kills=0;RT.auto=false;recalc();}
+function irNivel(n){if(n<1||n>S.maxLvl||n===S.lvl||RT.screen!=='main')return;S.lvl=n;S.kills=0;RT.auto=(n===S.maxLvl);RT.phase='out';RT.pt=0;}
+
+/* ---------- loja ---------- */
+function linhasLoja(){const L=RT.tab===0?TIPOS:EQUIPE;const out=[];let bloqueado=false;
+ L.forEach((it,i)=>{if(it.lib<=S.maxLvl)out.push({i,lock:false});else if(!bloqueado){out.push({i,lock:true});bloqueado=true;}});return out;}
+function precoLinha(i){const it=RT.tab===0?TIPOS[i]:EQUIPE[i];const q=RT.tab===0?S.tp[i]:S.eq[i];const taxa=RT.tab===0?1.07:1.15;const desc=RT.tab===0?M.desconto:1;
+ let n=[1,10,100][RT.mult]||0;if(RT.mult===3)n=Math.max(1,maxCompra(it.c0,q,taxa,S.desc,desc));return {n,c:custo(it.c0,q,n,taxa,desc)};}
+function comprar(i){const p=precoLinha(i);if(S.desc<p.c){avisa('Falta '+fmt(p.c-S.desc)+' de descompressão.','red',1.2);return;}
+ S.desc-=p.c;S.st.gasto+=p.c;if(RT.tab===0)S.tp[i]+=p.n;else S.eq[i]+=p.n;RT.rowFlash[RT.tab+'-'+i]=.25;if(S.som)SND.compra();recalc();}
+function melhoriasDisp(){return MELHORIAS.filter(x=>!S.mel.includes(x.id)&&x.cond(S)).sort((a,b)=>a.c-b.c);}
+function textoMel(Mx){const t=(TXT.melhorias.find(m=>m[1]===Mx.n)||[])[4]||(TXT.especiais.find(m=>m[0]===Mx.n)||[])[1]||'';return t;}
+function efeitoMel(Mx){const e=Mx.ef;const o=[];if(e.tap)o.push('Tapa ×'+String(e.tap).replace('.',','));if(e.crit)o.push('+'+Math.round(e.crit*100)+'% de crítico');if(e.critm)o.push('Crítico vale ×'+e.critm);
+ if(e.tapdps)o.push('O tapa soma '+Math.round(e.tapdps*100)+'% da equipe');if(e.eq)o.push('Equipe +'+Math.round((e.eq-1)*100)+'%');if(e.eqx)o.push(NOME_EQ(e.eqx[0])+' ×'+e.eqx[1]);
+ if(e.combo)o.push('Combo máximo +'+Math.round(e.combo*100)+'%');if(e.comboT)o.push('Combo leva '+e.comboT+' s pra cair');if(e.desconto)o.push('Tipos '+Math.round((1-e.desconto)*100)+'% mais baratos');
+ if(e.estagtap)o.push('Cada estagiário soma +0,1 no tapa');if(e.leadf)o.push('Lead quente 2× mais');if(e.bossT)o.push('Difíceis +'+e.bossT+' s');if(e.offline)o.push('Offline rende 75%');
+ if(e.boss)o.push('Dano ×'+e.boss+' no difícil');if(e.bossHP)o.push('Difíceis com 20% menos fumos');if(e.porNivel)o.push('+1% por nível alcançado');if(e.cafeT)o.push('Café dura o dobro');
+ if(e.eqcrit)o.push('A equipe também dá crítico');if(e.tudo)o.push('Tudo ×'+String(e.tudo).replace('.',','));if(e.dia)o.push(['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][e.dia[0]]+': '+(e.dia[1]==='tap'?'tapa':'equipe')+' ×'+String(e.dia[2]).replace('.',','));
+ return o.join(' · ');}
+function comprarMel(Mx){if(S.desc<Mx.c){avisa('Falta '+fmt(Mx.c-S.desc)+' de descompressão.','red',1.2);return;}S.desc-=Mx.c;S.st.gasto+=Mx.c;S.mel.push(Mx.id);RT.melFlash=.3;if(S.som)SND.conquista();avisa(Mx.n+'!','gold',1.4);recalc();}
+
+/* ---------- eventos ---------- */
+function spawnLead(){RT.lead={age:0,life:7,x:SX-12,y:SY+20};if(S.som)SND.lead();}
+function clickLead(){if(!RT.lead)return;const L=RT.lead;for(let i=0;i<12;i++)FXL.push({type:'spark',x:L.x+6+rnd(-10,10),y:L.y+5+rnd(-8,8),age:-rnd(0,.2),life:.4});
+ RT.lead=null;RT.buffLead=30;S.st.leads++;avisa(TXT.eventos[0][2],'gold',1.8);if(S.som)SND.lead();}
+function cafe(){RT.buffCafe=10*M.cafeT;S.st.cafes++;avisa(TXT.eventos[2][1]+' '+TXT.eventos[2][2],'gold',2);if(S.som)SND.compra();}
+function spawnPedido(){RT.pedido={age:0,life:8,x:SX+rnd(20,140),y:SY-14};avisa(TXT.eventos[1][1],'gold',1.6);}
+function clickPedido(){if(!RT.pedido)return;const v=Math.max(dps(S,M)*ECON.GAIN*900,RT.hpMax*ECON.GAIN*3);ganha(v);
+ FXL.push({type:'num',x:RT.pedido.x+6,y:RT.pedido.y,v:'+'+fmt(v),age:0,life:1.6,k:2,col:'#fee761'});RT.pedido=null;avisa(TXT.eventos[1][2],'gold',1.6);if(S.som)SND.nivel();}
+
+/* ===================== ATUALIZAÇÃO ===================== */
+function update(dt){time+=dt;MT+=dt;if(MT>1){MT=0;recalc();}
+ if(hitstop>0){hitstop-=dt;return;}
+ S.st.tempo+=dt;
+ RT.buffLead=Math.max(0,RT.buffLead-dt);RT.buffCafe=Math.max(0,RT.buffCafe-dt);
+ // equipe causa dano contínuo
+ if(RT.phase==='idle'&&RT.screen==='main'){let d=dps(S,M)*dt;if(RT.buffLead>0)d*=7;if(ehDificil(S.lvl))d*=M.boss;if(d>0){ganha(d*ECON.GAIN);RT.hp-=d;RT.dpsAcc+=d;if(RT.hp<=0)cobrar();}}
+ RT.shown+=(S.desc-RT.shown)*Math.min(1,dt*8);if(Math.abs(S.desc-RT.shown)<1)RT.shown=S.desc;
+ RT.bump=Math.max(0,RT.bump-dt);RT.lvFlash=Math.max(0,RT.lvFlash-dt);RT.melFlash=Math.max(0,RT.melFlash-dt);
+ for(const k in RT.rowFlash)RT.rowFlash[k]=Math.max(0,RT.rowFlash[k]-dt);
+ if(RT.faceT>0){RT.faceT-=dt;if(RT.faceT<=0&&RT.phase==='idle')RT.face='idle';}
+ RT.blinkT-=dt;if(RT.blinkT<0){if(RT.face==='idle'){RT.face='blink';RT.faceT=.12;}RT.blinkT=rnd(3,5);}
+ RT.idleT+=dt;if(RT.idleT>6&&RT.phase==='idle'){say(pick(TXT.falas['Parado (5 s sem tapa)']),2.4);RT.idleT=-4;}
+ if(RT.fala){RT.fala.age+=dt;if(RT.fala.age>RT.fala.life)RT.fala=null;}
+ if(RT.screen==='main'&&ehDificil(S.lvl)&&RT.phase==='idle'){RT.bossT-=dt;if(RT.bossT<=0&&RT.hp>0)escapou();}
+ RT.pt+=dt;
+ if(RT.phase==='relief'&&RT.pt>1.0){RT.phase='out';RT.pt=0;}
+ if(RT.phase==='out'){RT.cx=Math.round(130*Math.pow(Math.min(1,RT.pt/.3),2));if(RT.pt>=.3){novoConsultor();}}
+ if(RT.phase==='in'){const t=Math.min(1,RT.pt/.4);const e=1+2.2*Math.pow(t-1,3)+1.2*Math.pow(t-1,2);RT.cx=Math.round(-130*(1-e));if(t>=1){RT.phase='idle';RT.cx=0;}}
+ // equipe visível bate de vez em quando
+ const vis=equipeVisivel();vis.forEach((m,j)=>{RT.teamT[j]-=dt;if(RT.teamA[j]>0)RT.teamA[j]-=dt;
+  if(RT.teamT[j]<=0){RT.teamT[j]=rnd(1.2,2.4);RT.teamA[j]=.22;if(RT.phase==='idle'&&RT.screen==='main'&&RT.dpsAcc>0){const c=consPos();const v=RT.dpsAcc*ECON.GAIN;RT.dpsAcc=0;
+   FXL.push({type:'num',x:c.x+(m.flip?24:4),y:c.y+20,v:'+'+fmt(v),age:0,life:.7,k:1,col:'#2ce8f5'});FXL.push({type:'ball',x0:c.x+(m.flip?22:4),y0:c.y+18,age:0,life:.7,arc:20});}}});
+ // eventos
+ if(RT.screen==='main'){RT.leadT-=dt*M.leadf;if(RT.leadT<=0){RT.leadT=rnd(120,300);spawnLead();}
+  RT.cafeT-=dt;if(RT.cafeT<=0){RT.cafeT=rnd(360,600);cafe();}
+  RT.pedidoT-=dt;if(RT.pedidoT<=0){RT.pedidoT=rnd(480,780);spawnPedido();}}
+ if(RT.lead){const L=RT.lead;L.age+=dt;L.x=SX-12+(SW+24)*(L.age/L.life);L.y=SY+16+Math.sin(L.age*3)*7;if(L.age>L.life){RT.lead=null;}}
+ if(RT.pedido){const p=RT.pedido;p.age+=dt;p.y=Math.min(SY+56,p.y+dt*60);if(p.age>p.life)RT.pedido=null;}
+ if(banner){banner.age+=dt;if(banner.age>banner.life)banner=null;}
+ if(shake.t>0)shake.t-=dt;if(flashT>0)flashT-=dt;if(squashT>0)squashT-=dt;if(knock)knock=Math.abs(knock)<.3?0:knock*Math.pow(.0001,dt);
+ FXL.forEach(f=>{f.age+=dt;if(f.age<0)return;
+  if(f.vx!=null){f.x+=f.vx*dt;f.y+=f.vy*dt;}
+  if(f.type==='key'||f.type==='conf'){f.vy+=180*dt;}
+  if(f.type==='cap'){f.vy+=200*dt;const floor=SY+66;if(f.y>floor&&f.bounced<2){f.y=floor;f.vy*=-.4;f.bounced++;}}
+  if(f.type==='ball'&&f.age>=f.life-.02&&!f.done){f.done=1;RT.bump=.1;}
+  if(f.type==='prop'&&f.k==='bordado'){const n=Math.floor(f.age/.06);if(n>(f.n||0)){f.n=n;RT.emb=Math.min(EMB.length,RT.emb+1);}}});
+ FXL=FXL.filter(f=>f.age<f.life);
+ RT.newsX+=dt*22;}
+function equipeVisivel(){const ks=Object.keys(TEAM);const own=[];EQUIPE.forEach((e,i)=>{if(S.eq[i]>0)own.push(i);});
+ const slots=[{x:10},{x:24},{x:150,flip:true},{x:164,flip:true}];return own.slice(-4).map((i,j)=>Object.assign({k:EQUIPE[i].k,i:j,q:S.eq[i]},slots[j]));}
+
+/* ===================== DESENHO ===================== */
+function drawScene(){const ox=SX,oy=SY,w=SW,h=SH;
+ X.save();X.beginPath();X.rect(ox,oy,w,h);X.clip();
+ R(ox,oy,w,72,'#ead4aa');for(let x=ox+6;x<ox+w;x+=14)R(x,oy,1,60,'#e4a672');
+ R(ox,oy+60,w,12,'#e4a672');R(ox,oy+60,w,1,'#ffffff');R(ox,oy+71,w,1,'#c28569');
+ const jx=ox+6,jy=oy+6;R(jx,jy,50,42,'#733e39');const bands=['#b55088','#f6757a','#f77622','#feae34','#fee761'];
+ bands.forEach((c,i)=>{R(jx+2,jy+2+i*6,46,6,c);if(i<4)for(let xx=0;xx<46;xx+=2)P(jx+2+xx+(i%2),jy+2+i*6+5,bands[i+1]);});
+ const sy=jy+27+Math.floor((time%40)/40*7);for(let yy=-5;yy<=5;yy++)for(let xx=-6;xx<=6;xx++)if(xx*xx+yy*yy*1.6<=36&&sy+yy<jy+32)P(jx+32+xx,sy+yy,xx*xx+yy*yy*1.6>20?'#fee761':'#ffffff');
+ [[0,6,10],[8,4,8],[32,8,14],[40,5,6]].forEach(([dx,dh,dw])=>R(jx+2+dx,jy+32-dh,dw,dh,'#b55088'));R(jx+2,jy+32,46,2,'#68386c');
+ R(jx+2,jy+34,46,6,'#124e89');for(let xx=4;xx<46;xx+=5)R(jx+2+xx,jy+35+((xx+Math.floor(time*2))%3),2,1,'#0099db');R(jx+28,jy+34,8,1,'#fee761');
+ R(jx+25,jy,2,42,'#733e39');R(jx,jy+20,50,2,'#733e39');R(jx-2,jy+42,54,3,'#b86f50');R(jx-2,jy+42,54,1,'#e4a672');
+ const ax=ox+66,ay=oy+4;R(ax,ay,34,10,'#c0cbdc');R(ax,ay,34,1,'#ffffff');R(ax,ay+9,34,1,'#8b9bb4');R(ax+2,ay+6,30,1,'#8b9bb4');R(ax+29,ay+2,2,2,'#63c74d');
+ for(let i=0;i<3;i++){const yy=ay+12+((Math.floor(time*8)+i*3)%8);P(ax+8+i*9,yy,'#c0cbdc');}
+ const cap=(x,y,a,b2,hl)=>map(FX.cap,x,y,{v:'#3e2731',A:a,B:b2,H:hl});
+ R(ox+116,oy+20,60,2,'#b86f50');R(ox+116,oy+20,60,1,'#e4a672');R(ox+116,oy+38,60,2,'#b86f50');R(ox+116,oy+38,60,1,'#e4a672');
+ [['#262b44','#181425','#5a6988'],['#feae34','#f77622','#fee761'],['#e43b44','#a22633','#f6757a'],['#0099db','#124e89','#2ce8f5']].forEach((c,i)=>cap(ox+118+i*14,oy+14,...c));
+ [['#63c74d','#3e8948','#a0e070'],['#ffffff','#c0cbdc','#ffffff'],['#262b44','#181425','#5a6988'],['#feae34','#f77622','#fee761']].forEach((c,i)=>cap(ox+118+i*14,oy+32,...c));
+ R(ox+120,oy+44,30,15,'#733e39');R(ox+121,oy+45,28,13,'#ffffff');R(ox+122,oy+46,12,1,'#e43b44');
+ [[124,54,2,2,'#63c74d'],[128,51,2,5,'#63c74d'],[132,49,2,7,'#63c74d'],[136,52,2,4,'#e43b44'],[140,47,2,9,'#feae34'],[144,48,2,8,'#63c74d']].forEach(([a,b2,c,d,col])=>R(ox+a,oy+b2,c,d,col));
+ for(let i=0;i<6;i++){R(ox,oy+72+i*6,w,6,i%2?'#c28569':'#b86f50');R(ox,oy+72+i*6,w,1,'#733e39');for(let x=(i*23)%37;x<w;x+=37)R(ox+x,oy+73+i*6,1,5,'#733e39');}
+ X.globalAlpha=.2;X.fillStyle='#fee761';X.beginPath();X.moveTo(jx+2,jy+45);X.lineTo(jx+48,jy+45);X.lineTo(jx+86,oy+h);X.lineTo(jx+22,oy+h);X.fill();X.globalAlpha=1;
+ X.restore();}
+function drawCons(){const c=consPos();let x=c.x,y=c.y;const cons=RT.cons;if(!cons)return;
+ X.save();X.beginPath();X.rect(SX,SY,SW,SH);X.clip();
+ const props=FXL.filter(f=>f.type==='prop'&&f.age>=0);
+ const cold=props.some(f=>f.k==='ar'&&f.age<f.life-.2);const spin=props.find(f=>f.k==='cadeira');
+ const breathe=(RT.phase==='idle'&&Math.floor(time/.4)%4>1)?-1:0;
+ if(RT.phase==='relief')y+=Math.round(Math.min(1,RT.pt/.5)*3);
+ if(cold&&!S.reduce)x+=Math.floor(time*30)%2?1:-1;
+ x+=Math.round(knock);
+ if(ehDificil(S.lvl)&&RT.screen==='main'){X.globalAlpha=.25+.15*Math.sin(time*6);R(x-3,y-3,34,36,'#e43b44');X.globalAlpha=1;}
+ const spr=spriteDe(cons,RT.face,flashT>0,cold);
+ const flip=spin?Math.floor(spin.age/.08)%2===1:false;
+ if(squashT>0){const big=squashT>.1;X.drawImage(spr,x-(big?2:1),y+(big?4:3)+breathe,big?32:30,big?26:27);}
+ else if(flip){X.save();X.translate(x+28,y+breathe);X.scale(-1,1);X.drawImage(spr,0,0);X.restore();}
+ else X.drawImage(spr,x,y+breathe);
+ for(let i=0;i<RT.emb;i++){const [a,b]=EMB[i];P(x+15+a,y+23+b+breathe,'#e43b44');}
+ if(RT.hp/RT.hpMax>.7&&RT.phase==='idle'&&RT.screen==='main'){const t=(time%1.6)/1.6;map(FX.drop,x+21,y+10+Math.floor(t*6),{});}
+ const mark=FXL.find(f=>f.type==='prop'&&f.k==='mao');if(mark&&mark.age>.12){X.globalAlpha=Math.max(0,1-mark.age/mark.life*.6);R(x+(mark.side>0?18:6),y+16,3,2,'#e43b44');X.globalAlpha=1;}
+ const ox=SX,oy=SY;
+ R(ox+38,oy+66,106,3,'#e4a672');R(ox+38,oy+66,106,1,'#ead4aa');R(ox+40,oy+69,102,13,'#b86f50');R(ox+40,oy+69,102,1,'#733e39');
+ for(let xx=44;xx<136;xx+=32)R(ox+xx,oy+71,26,8,'#c28569');R(ox+42,oy+82,4,8,'#733e39');R(ox+136,oy+82,4,8,'#733e39');
+ R(ox+114,oy+52,22,14,'#262b44');R(ox+115,oy+53,20,10,'#0099db');R(ox+116,oy+55,10,1,'#2ce8f5');R(ox+116,oy+57,14,1,'#2ce8f5');R(ox+116,oy+59,7,1,'#fee761');R(ox+123,oy+63,6,3,'#262b44');
+ R(ox+44,oy+62,10,4,'#e43b44');R(ox+45,oy+61,8,1,'#f6757a');R(ox+43,oy+65,12,1,'#a22633');
+ R(ox+58,oy+61,5,5,'#ffffff');R(ox+63,oy+62,1,2,'#ffffff');R(ox+59,oy+62,3,1,'#733e39');R(ox+58,oy+65,5,1,'#c0cbdc');
+ for(let i=0;i<2;i++){const t=((time+i*.7)%1.4)/1.4;X.globalAlpha=1-t;P(ox+59+i*2+Math.round(Math.sin(t*6+i)),oy+59-Math.floor(t*8),'#ffffff');X.globalAlpha=1;}
+ R(ox+100,oy+63,10,3,'#ffffff');R(ox+101,oy+62,9,1,'#c0cbdc');
+ R(ox+138,oy+61,4,5,'#be4a2f');map([".G.","GFG",".G."],ox+138,oy+58,{});
+ X.restore();}
+function drawTeam(){X.save();X.beginPath();X.rect(SX,SY,SW,SH);X.clip();
+ equipeVisivel().forEach((m,j)=>{const step=RT.teamA[j]>0?(m.flip?-3:3):0;teamSprite(m.k,SX+m.x+step,SY+76,j,m.flip);
+  if(RT.teamA[j]>0)map(["Y.","YY",".Y"],SX+m.x+step+(m.flip?-3:11),SY+82,{});});
+ X.restore();}
+function drawPropFX(){const c=consPos();const hx=c.x+14,hy=c.y+12;
+ X.save();X.beginPath();X.rect(SX,SY,SW,SH);X.clip();
+ FXL.forEach(f=>{if(f.age<0)return;const t=f.age/f.life;
+  if(f.type==='prop'){const s=f.side;
+   if(f.k==='mao'){let px;const ant=hx+s*26,con=hx+s*10;
+    if(f.age<.06)px=ant+s*4;else if(f.age<.1){px=con;X.globalAlpha=.6;for(let i=0;i<3;i++)R(Math.min(con,ant),hy-4+i*4,Math.abs(ant-con),1,'#ffffff');X.globalAlpha=1;}
+    else if(f.age<.22)px=con;else px=con+s*Math.round((f.age-.22)*80);
+    X.globalAlpha=t>.7?(1-t)/.3:1;icon('mao',px-8,hy-8,{flip:s<0});X.globalAlpha=1;}
+   if(f.k==='regua'){const vib=Math.round(Math.sin(f.age*70)*(1-t)*2);icon('regua',hx-2+vib,hy-22);txt('tóim',hx+12,hy-24-Math.round(t*6),'#3e2731',{sh:'#ffffff',alpha:1-t});}
+   if(f.k==='fita'){R(c.x+10,c.y+17,9,3,'#c0cbdc');R(c.x+10,c.y+17,9,1,'#ffffff');if(f.age<.4)icon('fita',hx+12+Math.round(f.age*60),hy-8-Math.round(f.age*30));}
+   if(f.k==='caixa'){let by;if(f.age<.25){const u=f.age/.25;by=SY-16+(c.y-6-(SY-16))*u*u;}else if(f.age<1.1)by=c.y-6+(f.age<.32?2:0);else by=c.y-6-Math.round((f.age-1.1)*160);icon('caixa',hx-8,by);}
+   if(f.k==='catalogo'&&f.age<.3)icon('catalogo',hx+(s>0?6:-22),hy-10);
+   if(f.k==='teclado'&&f.age<.25)icon('teclado',hx+(s>0?6:-22),hy-8);
+   if(f.k==='celular'){const j=Math.floor(f.age*30)%2?1:-1;icon('celular',hx+12+j,hy-8);txt('bzz',hx+22,hy-18,'#3e2731',{sh:'#ffffff'});}
+   if(f.k==='ar'){for(let i=0;i<10;i++){const u=((f.age*1.5+i*.13)%1);const xx=SX+70+((i*7)%30);const yy=SY+14+u*(c.y-SY);map(FX.snow,xx+Math.round(Math.sin(u*8+i)*3),yy,{});}
+    if(f.age>.3)txt('Brrr!',hx+16,hy-20,'#124e89',{sh:'#ffffff'});}
+   if(f.k==='trofeu'){const a=Math.min(1,f.age/.2);map(MI.trophy,hx+s*(26-16*a)-5,hy-14,{});}
+   if(f.k==='cadeira'){X.globalAlpha=.7;for(let i=0;i<3;i++){R(c.x-4,c.y+8+i*5,3,1,'#ffffff');R(c.x+29,c.y+10+i*5,3,1,'#ffffff');}X.globalAlpha=1;
+    if(f.age>.5)for(let i=0;i<3;i++){const a=time*6+i*2.1;map(FX.dizzy,hx-1+Math.round(Math.cos(a)*10),c.y-2+Math.round(Math.sin(a)*3),{});}}
+   if(f.k==='bordado'&&f.age<1.3){const up=Math.floor(f.age*20)%2;R(c.x+18,c.y+15-up*3,1,9,'#8b9bb4');R(c.x+14,c.y+12-up*3,9,3,'#5a6988');}
+   if(f.k==='tv'){const dy=Math.min(0,Math.round((f.age-.25)*80));const tx=c.x+34,ty=SY+4+dy;R(tx,ty,32,20,'#262b44');R(tx+1,ty+1,30,16,Math.floor(f.age*5)%2?'#a22633':'#e43b44');
+    txt(Math.floor(f.age*5)%2?'98%':'META',tx+16,ty+5,'#ffffff',{align:'center',sh:'#3e2731'});}
+   if(f.k==='fumo'){const a=Math.min(1,f.age/.3);map(FX.cap,hx-4,c.y-10+Math.round((1-a)*-30),{v:'#181425',A:'#3a4466',B:'#262b44',H:'#5a6988'});X.globalAlpha=.18*Math.sin(Math.PI*t);R(SX,SY,SW,SH,'#3e2731');X.globalAlpha=1;}}
+  if(f.type==='cap')map(FX.minicap,f.x,f.y,{A:f.col[0],B:f.col[1]});
+  if(f.type==='key')map(FX.key,f.x,f.y,{});
+  if(f.type==='spark'&&Math.floor(f.age*20)%2===0)map(FX.spark,f.x,f.y,{});
+  if(f.type==='smoke'){X.globalAlpha=Math.sin(Math.PI*t)*.9;map(FX.puff,f.x,f.y,{w:'#8b9bb4',c:'#5a6988'});X.globalAlpha=1;}
+  if(f.type==='conf')R(f.x,f.y,2,2,f.col);
+  if(f.type==='star')map(f.big?FX.bigstar:FX.star,f.x-(f.big?4:3),f.y-(f.big?3:2),{});});
+ if(RT.lead){const L=RT.lead;map(FX.phone,L.x,L.y,{});if(Math.floor(time*8)%2)map(FX.spark,L.x-6,L.y+2,{});}
+ if(RT.pedido){const p=RT.pedido;map(FX.caixa,p.x,p.y,{});if(Math.floor(time*6)%2)txt('5 mil!',p.x+6,p.y-9,'#fee761',{align:'center',out:true,sh:'#3e2731'});}
+ X.restore();
+ FXL.forEach(f=>{if(f.type!=='num'||f.age<0)return;const t=f.age/f.life;const e=1+2.70158*Math.pow(Math.min(1,t*1.6)-1,3)+1.70158*Math.pow(Math.min(1,t*1.6)-1,2);
+  txt(f.v,f.x,f.y-Math.round(e*16),f.col,{align:'center',k:f.k,out:true,sh:'#3e2731',alpha:t>.7?(1-t)/.3:1});});
+ const tx=RT.screen==='max'?10:12,ty=RT.screen==='max'?8:13;
+ FXL.forEach(f=>{if(f.type!=='ball'||f.age<0)return;const t=Math.min(1,f.age/f.life);const u=t*t*(3-2*t);
+  map(FX.ball,f.x0+(tx-f.x0)*u-1,f.y0+(ty-f.y0)*u-Math.sin(Math.PI*t)*f.arc-1,{});});}
+function drawFala(){if(!RT.fala)return;const c=consPos();const f=RT.fala;const lines=wrap(f.t,70);const w=Math.max(...lines.map(l=>tw(l)))+8;const h=lines.length*9+6;
+ let bx=Math.min(SX+SW-w-2,c.x+30),by=RT.screen==='max'?SY+14:SY+4;if(f.age<.08)by-=2;
+ panel(bx,by,w,h,'white');for(let i=0;i<3;i++)R(bx+6-i,by+h-1+i,i+1,1,'#733e39');
+ lines.forEach((l,i)=>txt(l,bx+4,by+3+i*9,'#3e2731',{sh:false}));}
+function drawBanner(){if(!banner)return;const t=banner.age/banner.life;const w=Math.min(176,tw(banner.t)+12);const by=SY+SH-27+(t<.1?Math.round((1-t/.1)*8):0);
+ X.globalAlpha=t>.85?(1-t)/.15:1;panel(SX+SW/2-w/2,by,w,13,banner.st==='red'?'red':'gold');
+ txt(banner.t,SX+SW/2,by+3,banner.st==='red'?'#ffffff':'#3e2731',{align:'center',sh:banner.st==='red'?'#3e2731':false,max:170});X.globalAlpha=1;}
+
+/* ---------- tela principal ---------- */
+const HIT=[];function zona(x,y,w,h,fn,hov){HIT.push({x,y,w,h,fn,hov});}
+function drawMain(){HIT.length=0;X.fillStyle='#181425';X.fillRect(0,0,W,H);
+ X.save();if(shake.t>0&&!S.reduce){const a=shake.a*(shake.t/.22);X.translate(Math.round(rnd(-a,a)),Math.round(rnd(-a,a)));}
+ panel(0,0,188,180,'dark');
+ icon('bola',4,5);const b=RT.bump>0?-1:0;
+ txt(fmt(RT.shown),24,5+b,'#fee761',{k:2,sh:'#733e39',max:96});
+ const ps=dps(S,M)*ECON.GAIN*(RT.buffLead>0?7:1);txt('+'+fmt(ps)+' por segundo',24,22,'#8b9bb4',{max:92});
+ [['gear',abrirOpcoes,'Opções'],['trophy',abrirRanking,'Ranking'],['book',()=>{RT.screen='glos';},'Glossário'],['bulb',abrirSugestao,'Sugestão']].forEach(([k,fn,nome],i)=>{const x=118+i*17;
+  panel(x,4,16,16,RT.hover==='m'+i?'gold':'mid');map(MI[k],x+3,7,null);zona(x,4,16,16,fn,'m'+i);});
+ // níveis
+ seta(4,36,-1,S.lvl>1?'#c0cbdc':'#3a4466');zona(1,32,10,14,()=>irNivel(S.lvl-1));
+ for(let i=0;i<5;i++){const n=S.lvl-2+i;if(n<1)continue;const x=12+i*20;const cur=n===S.lvl;const bo=ehDificil(n);const lock=n>S.maxLvl;
+  panel(x,33,18,12,cur?'gold':(lock?'inset':(bo?'red':'mid')));txt(String(n),x+9,35,cur?'#3e2731':(lock?'#3a4466':'#ffffff'),{align:'center',sh:cur||lock?false:'#181425'});
+  if(!lock&&!cur)zona(x,33,18,12,()=>irNivel(n));}
+ if(RT.lvFlash>0&&Math.floor(RT.lvFlash*10)%2){X.globalAlpha=.6;R(52,33,18,12,'#ffffff');X.globalAlpha=1;}
+ seta(113,36,1,S.lvl<S.maxLvl?'#fee761':'#3a4466');zona(110,32,10,14,()=>{if(S.lvl<S.maxLvl){irNivel(S.lvl+1);}});
+ const dif=ehDificil(S.lvl);
+ txt(dif?Math.ceil(Math.max(0,RT.bossT))+' s':Math.min(S.kills,ECON.KILLS)+'/'+ECON.KILLS+' cobrados',184,36,dif?'#e43b44':'#c0cbdc',{align:'right'});
+ // cena
+ panel(2,47,184,105,'inset');drawScene();drawTeam();drawCons();drawPropFX();drawFala();
+ zona(SX,SY,SW,SH-10,null,'cena');
+ X.save();X.beginPath();X.rect(SX,SY+SH-10,SW,10);X.clip();R(SX,SY+SH-10,SW,10,'#181425');
+ const news=TXT.noticias[RT.newsI%TXT.noticias.length];const nw=tw(news);let nx=SX+SW-Math.round(RT.newsX);if(nx+nw<SX){RT.newsI++;RT.newsX=0;nx=SX+SW;}
+ txt(news,nx,SY+SH-9,'#c0cbdc',{sh:false});X.restore();
+ let barY=SY;if(dif&&RT.phase==='idle'){R(SX,barY,SW,3,'#3e2731');R(SX,barY,Math.round(SW*RT.bossT/RT.bossMax),3,RT.bossT<5&&Math.floor(time*6)%2?'#ffffff':'#e43b44');barY+=3;}
+ if(RT.buffLead>0){R(SX,barY,SW,2,'#733e39');R(SX,barY,Math.round(SW*RT.buffLead/30),2,'#fee761');barY+=2;}
+ if(RT.buffCafe>0){R(SX,barY,SW,2,'#3e2731');R(SX,barY,Math.round(SW*RT.buffCafe/(10*M.cafeT)),2,'#b86f50');barY+=2;}
+ if(RT.combo>=10)txt('Combo +'+Math.round(Math.min(M.combo,RT.combo*.01)*100)+'%',SX+3,barY+2,'#fee761',{out:true,sh:'#3e2731'});
+ drawBanner();
+ // ficha do consultor
+ const c=RT.cons;if(c){const cor=dif?'#e43b44':'#ffffff';txt(c.nome,5,155,cor,{max:100});}
+ txt('Andar '+andar()+' · '+TXT.andares[(andar()-1)%TXT.andares.length][0],184,155,'#8b9bb4',{align:'right'});
+ txt('Fumos',5,166,'#c0cbdc');
+ const fr=Math.max(0,RT.hp/RT.hpMax);R(32,166,152,9,'#181425');const pw=Math.round(150*fr);
+ R(33,167,pw,7,dif?'#a22633':'#5a6988');R(33,167,pw,1,dif?'#e43b44':'#8b9bb4');R(33+pw,167,150-pw,7,'#262b44');
+ txt(fmt(Math.max(0,RT.hp)),181,167,'#ffffff',{align:'right',sh:'#181425'});
+ drawLoja();
+ if(RT.tip)drawTip(RT.tip);
+ X.restore();}
+function drawLoja(){panel(190,0,130,180,'dark');
+ const t0=RT.tab===0;panel(192,2,80,24,t0?'gold':'mid');txt('Tipos de',232,5,t0?'#3e2731':'#c0cbdc',{align:'center',sh:t0?false:'#181425'});txt('descompressão',232,14,t0?'#3e2731':'#c0cbdc',{align:'center',sh:t0?false:'#181425'});
+ panel(274,2,44,24,!t0?'gold':'mid');txt('Equipe',296,10,!t0?'#3e2731':'#c0cbdc',{align:'center',sh:!t0?false:'#181425'});
+ zona(192,2,80,24,()=>{RT.tab=0;RT.scroll[0]=0;});zona(274,2,44,24,()=>{RT.tab=1;});
+ [['×1',192,22],['×10',216,26],['×100',244,32],['Máx',278,40]].forEach(([s,x,w],i)=>{const on=RT.mult===i;panel(x,29,w,12,on?'mid':'inset');txt(s,x+w/2,31,on?'#fee761':'#5a6988',{align:'center',sh:on?'#181425':false});zona(x,29,w,12,()=>{RT.mult=i;});});
+ const linhas=linhasLoja();const vis=5;const sc=Math.min(RT.scroll[RT.tab],Math.max(0,linhas.length-vis));RT.scroll[RT.tab]=sc;
+ RT.tip=null;
+ linhas.slice(sc,sc+vis).forEach((L,j)=>{const y=44+j*23;const i=L.i;const key=RT.tab+'-'+i;
+  if(L.lock){panel(192,y,126,22,'dark');panel(194,y+2,18,18,'inset');icon('cadeado',195,y+3);txt('?',215,y+3,'#5a6988');txt('libera no nível '+(RT.tab===0?TIPOS:EQUIPE)[i].lib,215,y+12,'#5a6988',{sh:false});return;}
+  const p=precoLinha(i);const ok=S.desc>=p.c;const q=RT.tab===0?S.tp[i]:S.eq[i];const hov=RT.hover==='l'+key;
+  panel(192,y,126,22,hov?'mid':'dark');if((RT.rowFlash[key]||0)>.18){X.globalAlpha=.8;R(193,y+1,124,20,'#ffffff');X.globalAlpha=1;}
+  panel(194,y+2,18,18,'inset');if(RT.tab===0)icon(PROPS[i],195,y+3);else teamSprite(EQUIPE[i].k,198,y+3,i,false);
+  txt(RT.tab===0?TXT.tipos[i][0]:NOME_EQ(i),215,y+3,'#ffffff',{max:78});
+  R(215,y+13,5,5,ok?'#feae34':'#a22633');P(215,y+13,ok?'#fee761':'#e43b44');txt((p.n>1?p.n+'× ':'')+fmt(p.c),222,y+12,ok?'#fee761':'#e43b44',{max:70});
+  txt(String(q),315,y+4+((RT.rowFlash[key]||0)>0?-1:0),'#5a6988',{align:'right',k:q>=1000?1:2,sh:false});
+  zona(192,y,126,22,()=>comprar(i),'l'+key);if(hov)RT.tip={kind:'item',i,y};});
+ // melhorias
+ const mel=melhoriasDisp();panel(192,158,126,21,'inset');
+ mel.slice(0,5).forEach((Mx,j)=>{const x=194+j*20;const ok=S.desc>=Mx.c;const hov=RT.hover==='mel'+j;panel(x,159,19,19,ok?'gold':(hov?'mid':'dark'));icon(Mx.ic,x+1,160,{dim:!ok&&!hov});
+  zona(x,159,19,19,()=>comprarMel(Mx),'mel'+j);if(hov)RT.tip={kind:'mel',M:Mx,x};});
+ if(!mel.length)txt('Melhorias aparecem aqui',255,165,'#3a4466',{align:'center',sh:false});
+ else if(mel.length>5)txt('+'+(mel.length-5),314,165,'#8b9bb4',{align:'right'});
+ // rolagem da lista
+ if(linhas.length>vis){const up=sc>0,dn=sc+vis<linhas.length;
+  if(up){panel(296,40,20,6,'mid');zona(296,38,20,8,()=>{RT.scroll[RT.tab]--;});}
+  if(dn){panel(296,154,20,4,'mid');zona(296,152,20,6,()=>{RT.scroll[RT.tab]++;});}}}
+function drawTip(tp){let lines=[],titulo='',icone=null,w=132;
+ if(tp.kind==='item'){const i=tp.i;const q=RT.tab===0?S.tp[i]:S.eq[i];
+  if(RT.tab===0){const t=TIPOS[i];const cada=t.d*Math.pow(2,Math.floor(q/25))*M.tap*M.tudo;titulo=TXT.tipos[i][0];icone=PROPS[i];
+   lines=[[q+' comprados','#733e39'],['Cada um: +'+fmt(cada*ECON.GAIN)+' por tapa','#3e2731'],['Todos: +'+fmt(cada*q*ECON.GAIN)+' por tapa','#3e2731'],['A cada 25 iguais, o dano dobra','#733e39'],['"'+TXT.tipos[i][1]+'"','#be4a2f']];}
+  else{const e=EQUIPE[i];const tot=dps(S,M)||1;const mine=e.d*q*(q>=10?2:1)*Math.pow(2,Math.floor(q/25))*(M.eqx[i]||1)*M.eq*M.tudo;titulo=NOME_EQ(i);
+   lines=[[q+' na equipe','#733e39'],['Cada um: +'+fmt(e.d*(q>=10?2:1)*Math.pow(2,Math.floor(q/25))*M.eq*M.tudo*ECON.GAIN)+'/s','#3e2731'],['Todos: +'+fmt(mine*ECON.GAIN)+'/s ('+Math.round(mine/tot*100)+'%)','#3e2731'],['"'+TXT.equipe[i][1]+'"','#be4a2f']];}}
+ else{const Mx=tp.M;titulo=Mx.n;icone=Mx.ic;lines=[[efeitoMel(Mx),'#3e2731'],['Custa '+fmt(Mx.c),S.desc>=Mx.c?'#3e8948':'#a22633']];const tx=textoMel(Mx);if(tx)lines.push(['"'+tx+'"','#be4a2f']);}
+ const out=[];lines.forEach(([s,c])=>wrap(s,w-8).forEach(l=>out.push([l,c])));const tl=wrap(titulo,w-28);
+ const h=8+tl.length*9+4+out.length*9+4;let y=tp.kind==='item'?Math.min(176-h,tp.y):Math.max(2,156-h);let x=tp.kind==='item'?186-w:Math.min(186-w+120,tp.x-w/2);x=Math.max(2,Math.min(x,318-w));
+ if(tp.kind==='mel')x=188-w;
+ panel(x,y,w,h,'paper');if(icone)icon(icone,x+4,y+4);tl.forEach((l,j)=>txt(l,x+(icone?24:5),y+5+j*9,'#3e2731',{sh:false}));
+ let yy=y+8+tl.length*9+4;if(icone&&yy<y+22)yy=y+22;out.forEach(([l,c],j)=>txt(l,x+5,yy+j*9,c,{sh:false}));}
+
+/* ---------- descompressão máxima ---------- */
+let OC=null,OCX=null;
+function entrarMax(c){RT.screen='max';RT.maxCons=c;RT.cons=c;[SX,SY,SW,SH]=MAXV;FXL=[];banner=null;RT.lead=null;RT.pedido=null;RT.phase='in';RT.pt=0;RT.cx=-130;RT.maxGain=0;RT.fala=null;
+ setTimeout(()=>say('Só você e eu agora...',2.2),400);}
+function sairMax(){const g=RT.maxGain;RT.screen='main';[SX,SY,SW,SH]=MAINV;FXL=[];novoConsultor();avisa(TXT.sistema[13].replace('{x}',fmt(g)),'gold',2.2);}
+function drawMax(){HIT.length=0;X.fillStyle='#181425';X.fillRect(0,0,160,90);
+ X.save();if(shake.t>0&&!S.reduce){const a=shake.a*(shake.t/.22)/2;X.translate(Math.round(rnd(-a,a)),Math.round(rnd(-a,a)));}
+ drawScene();drawCons();drawPropFX();drawFala();X.restore();
+ X.globalAlpha=.85;R(0,0,160,12,'#181425');X.globalAlpha=1;map(FX.ball,3,4,{});txt('+'+fmt(RT.maxGain),9,3,'#fee761');
+ panel(128,1,31,10,RT.hover==='sair'?'gold':'mid');txt('Sair',143,2,RT.hover==='sair'?'#3e2731':'#ffffff',{align:'center',sh:false});
+ X.globalAlpha=.85;R(0,82,160,8,'#181425');X.globalAlpha=1;txt(RT.maxCons.nome,80,82,'#8b9bb4',{align:'center',sh:false});}
+
+/* ---------- glossário ---------- */
+const PERFIL_COR={'de boa':'#63c74d','mais ou menos':'#c0cbdc','complicado':'#f77622','o mais complicado de todos':'#e43b44'};
+function etapaCons(c){const s=S.cons[c.num];if(!s)return 0;return s.c>=100?3:s.c>=10?2:1;}
+function drawGlos(){HIT.length=0;X.fillStyle='#181425';X.fillRect(0,0,W,H);panel(0,0,320,180,'dark');const G=RT.glos;
+ icon('livro',4,3);txt('Glossário',24,6,'#ffffff',{k:2,sh:'#181425'});
+ panel(300,4,16,14,RT.hover==='gx'?'gold':'mid');txt('×',308,7,'#ffffff',{align:'center'});zona(300,4,16,14,()=>{RT.screen='main';},'gx');
+ const nC=CNS.filter(c=>S.cons[c.num]).length,nT=S.tp.filter(q=>q>0).length,nE=S.eq.filter(q=>q>0).length;
+ const tabs=[['Consultores '+nC+'/'+CNS.length],['Tipos '+nT+'/'+TIPOS.length],['Equipe '+nE+'/'+EQUIPE.length]];let x=6;
+ tabs.forEach(([t],i)=>{const w=tw(t)+10;panel(x,24,w,13,G.tab===i?'gold':'mid');txt(t,x+5,27,G.tab===i?'#3e2731':'#c0cbdc',{sh:G.tab===i?false:'#181425'});zona(x,24,w,13,()=>{G.tab=i;G.pag=0;G.sel=0;});x+=w+3;});
+ const lista=G.tab===0?CNS:G.tab===1?TIPOS:EQUIPE;const pags=Math.ceil(lista.length/12);G.pag=Math.min(G.pag,pags-1);
+ if(pags>1){txt('Página '+(G.pag+1)+'/'+pags,262,9,'#8b9bb4',{align:'center'});seta(226,9,-1,G.pag>0?'#fee761':'#3a4466');seta(294,9,1,G.pag<pags-1?'#fee761':'#3a4466');
+  zona(220,4,14,14,()=>{if(G.pag>0){G.pag--;G.sel=G.pag*12;}});zona(290,4,8,14,()=>{if(G.pag<pags-1){G.pag++;G.sel=G.pag*12;}});}
+ for(let j=0;j<12;j++){const idx=G.pag*12+j;if(idx>=lista.length)break;const cx=5+(j%4)*45,cy=41+Math.floor(j/4)*45;let st=0;
+  if(G.tab===0)st=etapaCons(lista[idx]);else{const q=G.tab===1?S.tp[idx]:S.eq[idx];st=q>=100?3:q>=25?2:q>0?1:0;}
+  const on=G.sel===idx;panel(cx,cy,42,42,on?'gold':(st?'mid':'inset'));zona(cx,cy,42,42,()=>{G.sel=idx;});
+  X.save();X.beginPath();X.rect(cx+2,cy+2,38,38);X.clip();
+  if(!st)txt('?',cx+21,cy+14,'#3a4466',{align:'center',k:2,sh:false});
+  else if(G.tab===0){const c=lista[idx];R(cx+2,cy+2,38,38,PERFIL_COR[c.perfil]);X.globalAlpha=.35;R(cx+2,cy+2,38,38,'#181425');X.globalAlpha=1;if(st===1)map(c.mapa,cx+7,cy+6,null,{solid:'#3a4466'});else X.drawImage(spriteDe(c,'idle',false,false),cx+7,cy+6);}
+  else if(G.tab===1)icon(PROPS[idx],cx+13,cy+8);else teamSprite(EQUIPE[idx].k,cx+16,cy+6,idx,false);
+  X.restore();
+  if(st)for(let d=0;d<3;d++)R(cx+13+d*6,cy+35,4,3,d<st?'#fee761':'#3a4466');}
+ // ficha
+ panel(186,41,130,135,'mid');const fx=190;let y=45;const L=(s,c)=>{wrap(s,122).forEach(l=>{txt(l,fx,y,c||'#ffffff');y+=9;});};
+ const sel=Math.min(G.sel,lista.length-1);
+ if(G.tab===0){const c=CNS[sel];const st=etapaCons(c);
+  if(!st){L('?','#5a6988');L('Ainda não apareceu.','#8b9bb4');}
+  else{panel(fx,y,34,34,'gold');X.save();X.beginPath();X.rect(fx+2,y+2,30,30);X.clip();R(fx+2,y+2,30,30,PERFIL_COR[c.perfil]);if(st===1)map(c.mapa,fx+3,y+4,null,{solid:'#3a4466'});else X.drawImage(spriteDe(c,'idle',false,false),fx+3,y+4);X.restore();
+   const nl=wrap(st>=2?c.nome:'???',84);nl.slice(0,2).forEach((l,j)=>txt(l,fx+38,y+2+j*9,'#ffffff'));txt(c.perfil.replace('o mais complicado de todos','o mais complicado'),fx+38,y+22,PERFIL_COR[c.perfil]);y+=38;
+   const n=S.cons[c.num].c;L('Cobrado '+n.toLocaleString('pt-BR')+(n===1?' vez':' vezes'),'#fee761');
+   if(st===1)L('Cobre 10 vezes pra ver o rosto e a desculpa.','#c0cbdc');
+   if(st>=2){const fal=TXT.falas['Ao apanhar (desculpa por um fumo)'];L('Desculpa preferida:','#8b9bb4');L('"'+fal[(parseInt(c.num)*7)%fal.length]+'"','#feae34');}
+   if(st===2)L('Cobre 100 vezes pra completar a ficha.','#8b9bb4');if(st===3)L('Ficha completa: +1%','#63c74d');
+   panel(fx-1,161,124,13,RT.hover==='gmax'?'white':'gold');txt('Descompressão máxima',fx+61,164,'#3e2731',{align:'center',sh:false});zona(fx-1,161,124,13,()=>entrarMax(c),'gmax');}}
+ else if(G.tab===1){const q=S.tp[sel];const t=TXT.tipos[sel];
+  if(!q){L('?','#5a6988');L(TIPOS[sel].lib>S.maxLvl?'Libera no nível '+TIPOS[sel].lib+'.':'Ainda não comprado.','#8b9bb4');}
+  else{panel(fx,y,22,22,'inset');icon(PROPS[sel],fx+3,y+3);txt(t[0],fx+26,y+2,'#ffffff',{max:96});txt(q+' comprados',fx+26,y+12,'#8b9bb4');y+=28;L(t[1],'#feae34');y+=3;
+   if(q>=25){L('Curiosidade:','#8b9bb4');L(t[2],'#c0cbdc');}else L('Compre 25 pra ver a curiosidade.','#8b9bb4');}}
+ else{const q=S.eq[sel];const t=TXT.equipe[sel];
+  if(!q){L('?','#5a6988');L(EQUIPE[sel].lib>S.maxLvl?'Libera no nível '+EQUIPE[sel].lib+'.':'Ainda não contratado.','#8b9bb4');}
+  else{panel(fx,y,22,24,'inset');teamSprite(EQUIPE[sel].k,fx+6,y+3,sel,false);txt(NOME_EQ(sel),fx+26,y+2,'#ffffff',{max:96});txt(q+' na equipe',fx+26,y+12,'#8b9bb4');y+=30;L(t[1],'#feae34');y+=3;
+   if(q>=25){L('Curiosidade:','#8b9bb4');L(t[2],'#c0cbdc');}else L('Contrate 25 pra ver a curiosidade.','#8b9bb4');}}}
+
+/* ===================== SONS (graves e suaves) ===================== */
+let AC=null,MG=null;function ac(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.7;MG.connect(AC.destination);}return AC;}
+function tone(f,t0,dur,type='square',vol=.12,slide){try{const a=ac(),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime+t0);if(slide)o.frequency.exponentialRampToValueAtTime(slide,a.currentTime+t0+dur);g.gain.setValueAtTime(vol,a.currentTime+t0);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t0+dur);o.connect(g).connect(MG);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+dur+.02);}catch(e){}}
+function noise(t0,dur,vol=.25,freq=1800,type='bandpass'){try{const a=ac(),b=a.createBuffer(1,Math.floor(a.sampleRate*dur),a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*(1-i/ch.length)**2;const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();f.type=type;f.frequency.value=freq;g.gain.value=vol;s.buffer=b;s.connect(f).connect(g).connect(MG);s.start(a.currentTime+t0);}catch(e){}}
+function tapaS(t0=0,p=1){const v=.94+Math.random()*.12;noise(t0,.07,.22,650*p*v,'lowpass');tone(115*p*v,t0,.12,'sine',.26,55);tone(230*p*v,t0,.04,'triangle',.05,120);}
+const SND={crit:()=>{tapaS(0,.8);tone(80,0,.25,'sine',.3,40);tone(523,.06,.3,'triangle',.05);tone(784,.1,.35,'triangle',.04);},
+ alivio:()=>{noise(0,.8,.12,700,'lowpass');tone(330,0,.6,'sine',.05,165);},
+ compra:()=>{tone(659,0,.08,'triangle',.08);tone(880,.07,.18,'triangle',.08);},
+ lead:()=>{[392,494,587,784].forEach((f,i)=>tone(f,i*.07,.3,'triangle',.07));},
+ nivel:()=>{[392,494,587,784].forEach((f,i)=>tone(f,i*.12,i===3?.45:.12,'triangle',.08));},
+ conquista:()=>{tone(784,0,.9,'sine',.1);tone(1175,0,.7,'sine',.04);}};
+const PSND={mao:()=>tapaS(),regua:()=>{tapaS(0,1.1);for(let i=0;i<6;i++)tone(260+(i%2)*25,.03+i*.05,.05,'sine',.06);},fita:()=>{noise(0,.3,.1,1200);tapaS(0,.9);},
+ caixa:()=>{tone(90,.22,.18,'sine',.3,50);noise(.22,.12,.3,500);},catalogo:()=>{tapaS(0,.8);for(let i=0;i<4;i++)noise(.3+i*.09,.04,.08,900,'lowpass');},
+ teclado:()=>{tapaS(0,1);for(let i=0;i<7;i++)noise(.05+i*.04,.02,.08,1500);},celular:()=>{tapaS();for(let i=0;i<5;i++)tone(140,.05+i*.12,.08,'sine',.08);},
+ ar:()=>{tapaS();noise(0,1.2,.05,1600);},trofeu:()=>{tapaS(0,.9);tone(880,.06,.5,'sine',.05);},cadeira:()=>{tapaS(0,1);tone(180,0,.5,'triangle',.05,360);},
+ bordado:()=>{tapaS(0,1);},tv:()=>{tapaS(0,1);tone(440,.15,.12,'triangle',.05);},fumo:()=>{tone(70,0,.5,'sine',.3,40);noise(0,1,.12,400,'lowpass');}};
+function sndHit(kind,crit){try{(PSND[PROPS[kind]]||tapaS)();if(crit)SND.crit();}catch(e){}}
+
+/* ===================== SALVAR, RANKING E SUGESTÕES (servidor próprio) ===================== */
+const SESS='bnc-sessao';let SES=null,UID=null,DONO=false,ultimoSalvoRemoto=0,salvando=false;
+function chaveSave(){return 'bnc-save-'+(UID||'anon');}
+function serial(){S.t=Date.now();return JSON.parse(JSON.stringify(S));}
+function salvarLocal(){if(!UID)return;try{localStorage.setItem(chaveSave(),JSON.stringify(serial()));}catch(e){}}
+function carregarLocal(){if(!UID)return null;try{const s=JSON.parse(localStorage.getItem(chaveSave())||'null');return s&&s.v?s:null;}catch(e){return null;}}
+function lerSessao(){try{const s=JSON.parse(localStorage.getItem(SESS)||'null');return s&&s.token?s:null;}catch(e){return null;}}
+function gravarSessao(s){try{if(s)localStorage.setItem(SESS,JSON.stringify(s));else localStorage.removeItem(SESS);}catch(e){}}
+async function api(metodo,rota,corpo){const h={'Content-Type':'application/json'};if(SES&&SES.token)h.Authorization='Bearer '+SES.token;
+ const r=await fetch(rota,{method:metodo,headers:h,body:corpo?JSON.stringify(corpo):undefined});let j={};try{j=await r.json();}catch(e){}j._st=r.status;return j;}
+function adotar(s){const base=novoEstado();S=Object.assign(base,s,{st:Object.assign(base.st,s.st||{})});S.tp=TIPOS.map((t,i)=>(s.tp||[])[i]||0);if(!S.tp.some(q=>q>0))S.tp[0]=1;S.eq=EQUIPE.map((t,i)=>(s.eq||[])[i]||0);recalc();}
+function statusNuvem(t){const st=document.getElementById('nuvem');if(st)st.textContent=t;}
+let ultimoToque=Date.now();['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ultimoToque=Date.now();},true));
+// Só fala com o servidor com a aba à vista e alguém mexendo nos últimos 5 min: aba esquecida deixa o Render dormir (economiza as horas grátis).
+async function salvarRemoto(forcar){if(!UID||salvando)return;const ag=Date.now();if(!forcar&&(document.hidden||ag-ultimoToque>300000||ag-ultimoSalvoRemoto<45000))return;ultimoSalvoRemoto=ag;salvando=true;
+ try{const r=await api('POST','/api/salvar',{estado:serial()});
+  if(r._st===200)statusNuvem('Jogando como '+SES.nome+'. Progresso salvo no servidor.');
+  else if(r._st===401){sessaoCaiu();}
+  else if(r._st===409&&r.estado){const ant=r.estado.t;adotar(r.estado);novoConsultor();salvarLocal();statusNuvem('Peguei o progresso mais novo de outro aparelho.');}
+  else statusNuvem('Sem conexão com o servidor agora. Salvo neste navegador.');}
+ catch(e){statusNuvem('Sem conexão com o servidor agora. Salvo neste navegador.');}
+ salvando=false;}
+function offline(ant){const dt=Math.min((Date.now()-ant)/1000,ECON.OFFLINE_H*3600);if(dt<60)return;const g=dps(S,M)*ECON.GAIN*dt*M.offline;if(g<1)return;ganha(g);
+ abrirAviso('Bem-vindo de volta',TXT.sistema[1].replace('{x}',fmt(g)));}
+function sessaoCaiu(){SES=null;UID=null;DONO=false;gravarSessao(null);statusNuvem('Sua sessão saiu. Entre de novo.');abrirEntrar();}
+function aplicarEntrada(eu,estadoRemoto,novo){RT.travado=false;UID=eu.id;DONO=!!eu.admin;SES=Object.assign(SES||{},{id:eu.id,nome:eu.nome});gravarSessao(SES);
+ const loc=carregarLocal();let usar=null;
+ if(estadoRemoto&&(!loc||(estadoRemoto.t||0)>=(loc.t||0)))usar=estadoRemoto;else if(loc)usar=loc;
+ if(usar){const ant=usar.t;adotar(usar);RT.shown=S.desc;RT.auto=S.lvl===S.maxLvl;novoConsultor();fechar();offline(ant);}
+ else{const som=S.som;S=novoEstado();S.som=som;try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)S.reduce=true;}catch(e){}recalc();RT.shown=0;RT.auto=true;novoConsultor();
+  fechar();abrirAviso('Bate no Consultor',TXT.sistema[0]+' Os tipos de descompressão deixam o tapa mais forte e a equipe bate sozinha.');}
+ RT.travado=false;statusNuvem('Jogando como '+eu.nome+'. Progresso salvo no servidor.');salvarLocal();if(!estadoRemoto||usar!==estadoRemoto)salvarRemoto(true);}
+function abrirEntrar(msg){RT.travado=true;const c=janela('Quem tá batendo?',
+ '<p>Escreva seu nome e um PIN de 4 a 6 números. Na primeira vez o PIN vira sua senha do jogo; nas próximas, é só repetir. Seu progresso fica salvo no seu nome, em qualquer aparelho.</p>'+
+ '<label class="mini" for="enNome">Nome</label><input class="cx" id="enNome" maxlength="30" autocomplete="username" placeholder="Ex.: Zion">'+
+ '<label class="mini" for="enPin">PIN</label><input class="cx" id="enPin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" type="password" placeholder="4 a 6 números">'+
+ '<button class="bt" id="enOk">Entrar</button><p class="mini" id="enSt">'+esc(msg||'')+'</p>',true);
+ const n=c.querySelector('#enNome'),p=c.querySelector('#enPin'),st=c.querySelector('#enSt'),b=c.querySelector('#enOk');setTimeout(()=>n.focus(),50);
+ async function ir(){const nome=n.value.trim(),pin=p.value.trim();if(nome.length<2){st.textContent='Escreva seu nome.';return;}if(!/^\d{4,6}$/.test(pin)){st.textContent='O PIN tem que ter de 4 a 6 números.';return;}
+  b.disabled=true;st.textContent='Entrando… (se o servidor estava dormindo, pode levar até 1 minuto)';
+  try{SES=null;const r=await api('POST','/api/entrar',{nome,pin});if(r._st===200){SES={token:r.token};aplicarEntrada(r.eu,r.estado,r.novo);return;}st.textContent=r.erro||'Não consegui entrar agora.';}
+  catch(e){st.textContent='Sem conexão com o servidor. Tente de novo em instantes.';}b.disabled=false;}
+ b.onclick=ir;p.addEventListener('keydown',e=>{if(e.key==='Enter')ir();});n.addEventListener('keydown',e=>{if(e.key==='Enter')p.focus();});}
+async function iniciarNuvem(){SES=lerSessao();if(!SES){abrirEntrar();return;}
+ UID=SES.id||null;const loc=carregarLocal();if(loc){adotar(loc);RT.shown=S.desc;RT.auto=S.lvl===S.maxLvl;novoConsultor();}
+ statusNuvem('Conectando ao servidor… (pode levar até 1 minuto se ele estava dormindo)');
+ try{const r=await api('GET','/api/eu');if(r._st===200){aplicarEntrada(r.eu,r.estado,false);return;}if(r._st===401){sessaoCaiu();return;}}catch(e){}
+ if(loc){RT.travado=false;statusNuvem('Sem conexão com o servidor agora. Jogando com o save deste navegador.');offline(loc.t);}else abrirEntrar('Sem conexão com o servidor. Tente de novo em instantes.');}
+
+/* ---------- janelas (HTML por cima do jogo) ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function janela(titulo,html,semFechar){const ov=document.getElementById('ov');ov.innerHTML='<div class="jn" role="dialog" aria-label="'+esc(titulo)+'"><div class="jt"><b>'+esc(titulo)+'</b>'+(semFechar?'':'<button class="x" aria-label="Fechar">×</button>')+'</div><div class="jc">'+html+'</div></div>';
+ ov.hidden=false;if(!semFechar)ov.querySelector('.x').onclick=fechar;return ov.querySelector('.jc');}
+function fechar(){if(RT.travado)return;const ov=document.getElementById('ov');ov.hidden=true;ov.innerHTML='';}
+function abrirAviso(t,msg){const c=janela(t,'<p>'+esc(msg)+'</p><button class="bt">Bora</button>');c.querySelector('.bt').onclick=fechar;}
+const quando=s=>new Date(s).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function abrirOpcoes(){const st=S.st;const c=janela('Opções',
+ '<label class="op"><input type="checkbox" id="oSom" '+(S.som?'checked':'')+'> Som</label>'+
+ '<label class="op"><input type="checkbox" id="oRed" '+(S.reduce?'checked':'')+'> Reduzir movimento (sem tremor e sem clarão)</label>'+
+ '<h4>Estatísticas</h4><table class="tb">'+[['Descompressão total',fmt(S.total)],['Tapas',fmt(st.taps)],['Críticos',fmt(st.crits)],['Consultores cobrados',fmt(st.cobrados)],['Difíceis cobrados',fmt(st.dificeis)],['Difíceis que escaparam',fmt(st.falhas)],['Leads quentes',fmt(st.leads)],['Maior combo',fmt(st.maxCombo)],['Nível máximo',S.maxLvl],['Tempo de jogo',Math.floor(st.tempo/3600)+' h '+Math.floor(st.tempo%3600/60)+' min']].map(([a,b])=>'<tr><td>'+a+'</td><td>'+b+'</td></tr>').join('')+'</table>'+
+ '<h4>Conta</h4><p class="mini" id="nuvem2"></p><button class="bt sec" id="oSair">Sair (trocar de jogador)</button>'+
+ '<h4>Progresso</h4><button class="bt perigo" id="oApaga">Apagar meu progresso</button><div id="oConf"></div>');
+ c.querySelector('#nuvem2').textContent=SES&&SES.nome?'Jogando como '+SES.nome+'. O progresso fica no servidor, em qualquer aparelho.':'Sem conta conectada.';
+ c.querySelector('#oSom').onchange=e=>{S.som=e.target.checked;};c.querySelector('#oRed').onchange=e=>{S.reduce=e.target.checked;};
+ c.querySelector('#oSair').onclick=async()=>{await salvarRemoto(true);salvarLocal();try{await api('POST','/api/sair');}catch(e){}SES=null;UID=null;DONO=false;gravarSessao(null);location.reload();};
+ c.querySelector('#oApaga').onclick=()=>{c.querySelector('#oConf').innerHTML='<p>Tem certeza? Isso zera tudo e não volta.</p><button class="bt perigo" id="oSim">Sim, apagar</button> <button class="bt" id="oNao">Cancelar</button>';
+  c.querySelector('#oSim').onclick=async()=>{const som=S.som;S=novoEstado();S.som=som;recalc();RT.auto=true;novoConsultor();salvarLocal();
+   try{await api('POST','/api/salvar',{estado:serial(),forcar:true});}catch(e){}fechar();};c.querySelector('#oNao').onclick=()=>{c.querySelector('#oConf').innerHTML='';};};}
+async function abrirRanking(){const c=janela('Ranking','<p class="mini">Carregando…</p>');
+ await salvarRemoto(true);
+ try{const r=await api('GET','/api/ranking');if(r._st!==200)throw 0;const l=r.lista||[];
+  if(!l.length){c.innerHTML='<p>Ninguém no ranking ainda.</p>';return;}
+  c.innerHTML='<table class="tb rk"><tr><th>#</th><th>Quem</th><th>Descompressão</th><th>Nível</th></tr>'+l.map((v,i)=>'<tr'+(v.eu?' class="eu"':'')+'><td>'+(i+1)+'</td><td>'+esc(v.nome)+(v.eu?' (você)':'')+'</td><td>'+fmt(v.total||0)+'</td><td>'+(v.nivel||1)+'</td></tr>').join('')+'</table>';}
+ catch(e){c.innerHTML='<p>Não consegui carregar o ranking agora.</p>';}}
+async function abrirSugestao(){const c=janela('Sugestão','<p>O que você mudaria ou colocaria no jogo? O Zion lê todas.</p><textarea id="sgTx" maxlength="1500" placeholder="Escreva aqui"></textarea><button class="bt" id="sgOk">Enviar sugestão</button><p class="mini" id="sgSt"></p><div id="sgMinhas"></div>'+(DONO?'<button class="bt sec" id="sgTodas">Ler todas as sugestões</button> <button class="bt sec" id="sgJog">Jogadores</button>':''));
+ const st=c.querySelector('#sgSt');const minhas=c.querySelector('#sgMinhas');
+ async function mostrarMinhas(){try{const r=await api('GET','/api/minhas-sugestoes');const l=r.lista||[];minhas.innerHTML=l.length?'<h4>Suas sugestões</h4>'+l.slice().reverse().map(s=>'<div class="sg"><span>'+esc(s.texto)+'</span><small>'+esc(quando(s.em))+'</small></div>').join(''):'';}catch(e){}}
+ if(!UID){st.textContent='Entre com seu nome pra enviar.';c.querySelector('#sgOk').disabled=true;}else mostrarMinhas();
+ c.querySelector('#sgOk').onclick=async()=>{const t=c.querySelector('#sgTx').value.trim();if(!t){st.textContent='Escreva a sugestão primeiro.';return;}const b=c.querySelector('#sgOk');b.disabled=true;st.textContent='Enviando…';
+  try{const r=await api('POST','/api/sugestao',{texto:t});if(r._st===200){c.querySelector('#sgTx').value='';st.textContent='Sugestão enviada. Valeu!';mostrarMinhas();}else if(r._st===401){sessaoCaiu();return;}else st.textContent=r.erro||'Não consegui enviar agora. Tente de novo.';}
+  catch(e){st.textContent='Não consegui enviar agora. Tente de novo.';}
+  b.disabled=false;};
+ if(DONO){c.querySelector('#sgTodas').onclick=abrirTodas;c.querySelector('#sgJog').onclick=abrirJogadores;}}
+async function abrirTodas(){const c=janela('Todas as sugestões','<p class="mini">Carregando…</p>');
+ try{const r=await api('GET','/api/admin/sugestoes');if(r._st!==200)throw 0;const todas=r.lista||[];const novas=todas.filter(s=>!s.lida).length;
+  c.innerHTML='<p class="mini">'+todas.length+' sugestões, '+novas+' novas.</p>'+(todas.length?todas.map(s=>'<div class="sg'+(s.lida?'':' nova')+'"><span>'+esc(s.texto)+'</span><small>'+esc(s.nome)+' · '+esc(quando(s.em))+(s.lida?'':' · nova')+'</small></div>').join(''):'<p>Nenhuma sugestão ainda.</p>')+(novas?'<button class="bt" id="sgLidas">Marcar todas como lidas</button>':'');
+  const b=c.querySelector('#sgLidas');if(b)b.onclick=async()=>{b.disabled=true;try{await api('POST','/api/admin/lidas',{ids:todas.map(s=>s.id)});abrirTodas();}catch(e){b.disabled=false;}};}
+ catch(e){c.innerHTML='<p>Não consegui carregar as sugestões agora.</p>';}}
+async function abrirJogadores(){const c=janela('Jogadores','<p class="mini">Carregando…</p>');
+ try{const r=await api('GET','/api/admin/jogadores');if(r._st!==200)throw 0;const l=r.lista||[];
+  c.innerHTML='<p class="mini">'+l.length+' jogadores. "Zerar PIN" serve pra quem esqueceu: o próximo PIN que a pessoa digitar vira o novo, e o progresso continua.</p><table class="tb">'+l.map(j=>'<tr><td>'+esc(j.nome)+'<br><span class="mini">nível '+j.nivel+(j.em?' · '+esc(quando(j.em)):'')+'</span></td><td>'+(j.semPin?'<span class="mini">PIN zerado</span>':'<button class="bt sec" data-id="'+esc(j.id)+'" style="margin:0">Zerar PIN</button>')+'</td></tr>').join('')+'</table>';
+  c.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('POST','/api/admin/zerar-pin',{id:b.dataset.id});abrirJogadores();}catch(e){b.disabled=false;}});}
+ catch(e){c.innerHTML='<p>Não consegui carregar a lista agora.</p>';}}
+
+/* ===================== ARRANQUE ===================== */
+function fit(cv){const box=cv.parentElement;const av=box.clientWidth-12;const s=Math.floor(av/W);if(s<2){cv.style.width=av+'px';cv.style.height=Math.round(av*H/W)+'px';return;}cv.style.width=(W*s)+'px';cv.style.height=(H*s)+'px';}
+function toBase(cv,e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H];}
+function achar(x,y){for(let i=HIT.length-1;i>=0;i--){const z=HIT[i];if(x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h)return z;}return null;}
+function iniciar(){
+ const cv=document.getElementById('tela');const ctx=cv.getContext('2d');
+ S=novoEstado();try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)S.reduce=true;}catch(e){}recalc();
+ RT.shown=S.desc;RT.auto=true;novoConsultor();
+ function resize(){fit(cv);}window.addEventListener('resize',resize);resize();
+ cv.addEventListener('pointerdown',e=>{let [x,y]=toBase(cv,e);
+  if(RT.screen==='max'){x/=2;y/=2;if(x>=128&&y<12){sairMax();return;}const c=consPos();if(x>=c.x-6&&x<c.x+34&&y>=c.y-6&&y<c.y+36)tapa(Math.round(x),Math.round(y));return;}
+  if(RT.screen==='main'){if(RT.lead&&x>=RT.lead.x-3&&x<=RT.lead.x+15&&y>=RT.lead.y-3&&y<=RT.lead.y+13){clickLead();return;}
+   if(RT.pedido&&x>=RT.pedido.x-3&&x<=RT.pedido.x+15&&y>=RT.pedido.y-3&&y<=RT.pedido.y+9){clickPedido();return;}
+   const c=consPos();if(x>=SX&&x<SX+SW&&y>=SY&&y<SY+SH-10){if(x>=c.x-6&&x<c.x+34&&y>=c.y-6&&y<c.y+36)tapa(Math.round(x),Math.round(y));return;}}
+  const z=achar(x,y);if(z&&z.fn)z.fn();});
+ cv.addEventListener('pointermove',e=>{let [x,y]=toBase(cv,e);if(RT.screen==='max'){x/=2;y/=2;RT.hover=(x>=128&&y<12)?'sair':null;cv.style.cursor='pointer';return;}
+  const z=achar(x,y);RT.hover=z?z.hov:null;cv.style.cursor=z&&(z.fn||z.hov==='cena')?'pointer':'default';});
+ cv.addEventListener('pointerleave',()=>{RT.hover=null;});
+ cv.addEventListener('wheel',e=>{if(RT.screen!=='main')return;const [x]=toBase(cv,e);if(x>190){e.preventDefault();RT.scroll[RT.tab]=Math.max(0,RT.scroll[RT.tab]+(e.deltaY>0?1:-1));}},{passive:false});
+ window.addEventListener('keydown',e=>{if(!document.getElementById('ov').hidden){if(e.key==='Escape')fechar();return;}
+  if(e.key==='Escape'){if(RT.screen==='max')sairMax();else if(RT.screen==='glos')RT.screen='main';}
+  if((e.key===' '||e.key==='Enter')&&RT.screen!=='glos'&&document.activeElement===cv){e.preventDefault();const c=consPos();tapa(c.x+Math.round(rnd(8,20)),c.y+Math.round(rnd(6,18)));}});
+ setInterval(()=>{salvarLocal();salvarRemoto(false);},15000);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){salvarLocal();salvarRemoto(true);}});
+ window.addEventListener('pagehide',salvarLocal);
+ iniciarNuvem();
+ let last=performance.now();
+ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;X=ctx;update(dt);
+  if(RT.screen==='max'){if(!OC){OC=document.createElement('canvas');OC.width=160;OC.height=90;OCX=OC.getContext('2d');}X=OCX;drawMax();X=ctx;ctx.imageSmoothingEnabled=false;ctx.drawImage(OC,0,0,320,180);}
+  else if(RT.screen==='glos')drawGlos();else drawMain();requestAnimationFrame(loop);}
+ requestAnimationFrame(loop);
+ window.__jogo={S:()=>S,RT,tapa,cobrar,comprar,entrarMax,sairMax,abrirSugestao,set:(k,v)=>{S[k]=v;recalc();}};}
+
+iniciar();
+</script>
+</body></html>
