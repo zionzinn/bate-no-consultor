@@ -9,7 +9,7 @@ const path = require('path');
 const crypto = require('crypto');
 const zlib = require('zlib');
 
-const VERSAO = '0.4';
+const VERSAO = '0.6';
 const PORTA = process.env.PORT || 3000;
 const GH_TOKEN = process.env.GH_TOKEN || '';
 const GH_REPO = process.env.GH_REPO || '';            // ex.: zionzinn/bate-no-consultor-dados
@@ -23,7 +23,7 @@ function agora() { return new Date().toISOString(); }
 function log(...a) { console.log('[jogo]', ...a); }
 
 /* ---------------- dados ---------------- */
-let db = { jogadores: {}, sugestoes: [], sessoes: {} };
+let db = { jogadores: {}, sugestoes: [], sessoes: {}, avisos: [], migracoes: {} };
 let sha = null, sujo = false, gravando = false;
 
 async function gh(metodo, extra) {
@@ -81,7 +81,7 @@ function hashPin(pin, sal) { return crypto.scryptSync(String(pin), sal, 32).toSt
 function hashToken(t) { return crypto.createHash('sha256').update(t).digest('hex'); }
 const tentativas = new Map(); // nome normalizado -> {falhas, ate}
 function ehAdmin(j) { return ADMINS.includes(j.chave); }
-function publico(j) { return { id: j.id, nome: j.nome, admin: ehAdmin(j) }; }
+function publico(j) { return { id: j.id, nome: j.nome, admin: ehAdmin(j), rodada: j.rodada || 0 }; }
 function novaSessao(j) {
   const t = crypto.randomBytes(24).toString('hex');
   db.sessoes[hashToken(t)] = { id: j.id, em: agora() };
@@ -153,6 +153,7 @@ const rotas = {
   'POST /api/salvar': async (req, b) => {
     const j = quem(req); if (!j) return [401, { erro: 'sessão' }];
     const e = b.estado; if (!e || typeof e !== 'object' || !e.v) return [400, { erro: 'estado' }];
+    if ((+e.rodada || 0) !== (j.rodada || 0)) return [409, { erro: 'zerado', zerado: true, rodada: j.rodada || 0 }];
     if (j.estado && e.t && j.estado.t && e.t < j.estado.t - 1000 && !b.forcar) return [409, { erro: 'antigo', estado: j.estado }];
     j.estado = e; j.total = Math.floor(+e.total || 0); j.nivel = +e.maxLvl || 1; j.cobrados = (e.st && +e.st.cobrados) || 0; j.em = agora();
     mudou(); return [200, { ok: true }];
@@ -205,7 +206,11 @@ const rotas = {
   },
   'GET /api/admin/jogadores': async (req) => {
     const j = quem(req); if (!j || !ehAdmin(j)) return [403, { erro: 'só o Zion' }];
-    return [200, { lista: Object.values(db.jogadores).sort((a, b) => a.nome.localeCompare(b.nome)).map(x => ({ id: x.id, nome: x.nome, nivel: x.nivel, total: x.total, em: x.em, semPin: !x.pin })) }];
+    return [200, { lista: Object.values(db.jogadores).sort((a, b) => a.nome.localeCompare(b.nome)).map(x => { const st = (x.estado && x.estado.st) || {}; const tempo = +st.tempo || 0, taps = +st.taps || 0;
+      const media = tempo > 0 ? taps / tempo : 0, pico = +st.picoTps || 0;
+      return { id: x.id, nome: x.nome, nivel: x.nivel, total: x.total, em: x.em, criado: x.criado, semPin: !x.pin,
+        taps, tempoMin: Math.round(tempo / 60), media: Math.round(media * 100) / 100, pico, combo: +st.maxCombo || 0, tapsTec: +st.tapsTec || 0,
+        suspeito: pico > 14 || media >= 5 }; }) }];
   },
   'GET /api/admin/estatisticas': async (req) => {
     const j = quem(req); if (!j || !ehAdmin(j)) return [403, { erro: 'só o Zion' }];
@@ -217,6 +222,22 @@ const rotas = {
       for (const [n, v] of Object.entries(st.maxSel || {})) maxSel[n] = (maxSel[n] || 0) + (+v || 0);
     }
     return [200, { porCons, maxSel, quemMais, tapas, jogadores }];
+  },
+  'GET /api/avisos': async (req) => {
+    const j = quem(req); if (!j) return [401, { erro: 'sessão' }];
+    return [200, { lista: (db.avisos || []).filter(a => !a.para || a.para.includes(j.id)).map(a => ({ id: a.id, titulo: a.titulo, texto: a.texto, em: a.em })) }];
+  },
+  'POST /api/admin/aviso': async (req, b) => {
+    const j = quem(req); if (!j || !ehAdmin(j)) return [403, { erro: 'só o Zion' }];
+    const texto = String(b.texto || '').trim().slice(0, 1500); if (!texto) return [400, { erro: 'Escreva o aviso.' }];
+    const para = Array.isArray(b.para) && b.para.length ? b.para.filter(id => db.jogadores[id]) : null;
+    db.avisos.push({ id: crypto.randomBytes(6).toString('hex'), titulo: String(b.titulo || 'Aviso do Zion').slice(0, 80), texto, para, em: agora() });
+    mudou(); return [200, { ok: true }];
+  },
+  'POST /api/admin/zerar-progresso': async (req, b) => {
+    const j = quem(req); if (!j || !ehAdmin(j)) return [403, { erro: 'só o Zion' }];
+    const alvo = db.jogadores[b.id]; if (!alvo) return [404, { erro: 'não achei' }];
+    zerarProgresso(alvo); log('progresso zerado:', alvo.nome); return [200, { ok: true }];
   },
   'POST /api/admin/zerar-pin': async (req, b) => {
     const j = quem(req); if (!j || !ehAdmin(j)) return [403, { erro: 'só o Zion' }];
@@ -245,5 +266,20 @@ const servidor = http.createServer(async (req, res) => {
 async function desligar() { log('desligando, gravando antes...'); await gravar(); process.exit(0); }
 process.on('SIGTERM', desligar); process.on('SIGINT', desligar);
 
-carregar().then(() => servidor.listen(PORTA, () => log('v' + VERSAO, 'no ar na porta', PORTA, GH_REPO ? '(dados no GitHub ' + GH_REPO + ')' : '(dados locais)')))
+function migrar() {
+  db.avisos = db.avisos || []; db.migracoes = db.migracoes || {};
+  if (!db.migracoes.v06) {
+    Object.values(db.jogadores).filter(j => /^francis\b/.test(j.chave)).forEach(fr => { zerarProgresso(fr); log('migração v0.6: conta zerada', fr.nome); });
+    const para = nomes => Object.values(db.jogadores).filter(j => nomes.some(n => j.chave.includes(n))).map(j => j.id);
+    db.avisos.push({ id: 'v06-todos', titulo: 'Aviso do Zion', para: null, em: agora(),
+      texto: 'Achou um BUG? Avise. Quem abusar de bug vira alvo pra apanhar também.\n\nA conta do Francis foi zerada por abusar do bug do espaço, e hoje ele vai ser usado de exemplo: tem placa dele na parede e ele aparece no escritório pra apanhar.\n\nE os consultores ficaram mais fortes: mais vida e loja mais cara.' });
+    const alvo = para(['novinha', 'sheldon']);
+    if (alvo.length) db.avisos.push({ id: 'v06-exemplo', titulo: 'Recado pra você', para: alvo, em: agora(),
+      texto: 'O Francis foi usado de exemplo pelo abuso do bug do espaço. Fica o recado: achou bug, avisa.' });
+    db.migracoes.v06 = agora(); mudou(); gravar();
+  }
+}
+function zerarProgresso(j) { j.estado = null; j.total = 0; j.nivel = 1; j.cobrados = 0; j.rodada = (j.rodada || 0) + 1; j.zeradoEm = agora(); mudou(); }
+
+carregar().then(() => { migrar(); }).then(() => servidor.listen(PORTA, () => log('v' + VERSAO, 'no ar na porta', PORTA, GH_REPO ? '(dados no GitHub ' + GH_REPO + ')' : '(dados locais)')))
   .catch(e => { log('NÃO consegui carregar os dados:', e.message); log('Não vou subir vazio pra não apagar o que existe. Confira GH_TOKEN e GH_REPO no Render.'); process.exit(1); });
