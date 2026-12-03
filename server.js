@@ -1,4 +1,4 @@
-// Bate no Consultor: servidor do jogo (Render, plano grátis). Sem dependências: só Node 18+.
+// Descompressão Infinita: servidor do jogo (Render, plano grátis). Sem dependências: só Node 18+.
 // Cada jogador entra com nome + PIN e tem o próprio save. Ranking e sugestões ficam no servidor.
 // Os dados ficam num repositório privado do GitHub (o Render grátis não tem disco fixo),
 // do mesmo jeito que o B.O.N.E. Sem as variáveis do GitHub, grava em ./dados (para testar no PC).
@@ -281,5 +281,9 @@ function migrar() {
 }
 function zerarProgresso(j) { j.estado = null; j.total = 0; j.nivel = 1; j.cobrados = 0; j.rodada = (j.rodada || 0) + 1; j.zeradoEm = agora(); mudou(); }
 
-carregar().then(() => { migrar(); }).then(() => servidor.listen(PORTA, () => log('v' + VERSAO, 'no ar na porta', PORTA, GH_REPO ? '(dados no GitHub ' + GH_REPO + ')' : '(dados locais)')))
+const REDIRECT = (process.env.REDIRECT_TO || '').replace(/\/+$/, '');
+if (REDIRECT) {
+  // modo endereço antigo: só manda pro endereço novo e não toca nos dados
+  http.createServer((q, r) => { r.writeHead(301, { Location: REDIRECT + q.url, 'Cache-Control': 'no-store' }); r.end(); }).listen(PORTA, () => log('redirecionando tudo para', REDIRECT));
+} else carregar().then(() => { migrar(); }).then(() => servidor.listen(PORTA, () => log('v' + VERSAO, 'no ar na porta', PORTA, GH_REPO ? '(dados no GitHub ' + GH_REPO + ')' : '(dados locais)')))
   .catch(e => { log('NÃO consegui carregar os dados:', e.message); log('Não vou subir vazio pra não apagar o que existe. Confira GH_TOKEN e GH_REPO no Render.'); process.exit(1); });
