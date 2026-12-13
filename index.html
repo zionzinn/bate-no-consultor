@@ -1731,12 +1731,13 @@ function abrirOpcoes(){const st=S.st;const pct=v=>Math.round((v==null?0:v)*100);
  '<h4>Tela</h4><div class="lin"><label class="sw"><input type="checkbox" id="oRed" '+(S.reduce?'checked':'')+'><i></i>Menos movimento <span class="mini">(sem tremor e sem clarão)</span></label></div>'+
  '<h4>Seus números</h4><div class="tiles">'+tiles.map(([a,b])=>'<div class="tile"><span>'+a+'</span><b>'+b+'</b></div>').join('')+'</div>'+
  '<h4>Conta</h4><div class="lin conta"><span>'+(SES&&SES.nome?'Jogando como <b>'+esc(SES.nome)+'</b>':'Sem conta conectada')+'</span><button class="bt sec" id="oSair">Trocar de jogador</button></div>'+
- '<details class="perigo"><summary>Apagar meu progresso</summary><p class="mini">Zera tudo e não volta.</p><button class="bt perigo" id="oSim">Apagar tudo</button></details></div>');
+ '<details class="perigo"><summary>Apagar meu progresso</summary><p class="mini">Zera tudo e não volta.</p><button class="bt perigo" id="oSim">Apagar tudo</button></details>'+(typeof FAKE!=='undefined'?'<details open><summary>Só no teste</summary><button class="bt" id="oVet">Reiniciar como veterano (primeira vez)</button><p class="mini">Zera este save, finge uma Temporada 1 até o nível 41 e abre o jogo como quem entra agora, sem Acesso total.</p></details>':'')+'</div>');
  c.querySelector('#oSom').onchange=e=>{S.som=e.target.checked;};c.querySelector('#oRed').onchange=e=>{S.reduce=e.target.checked;};
  c.querySelector('#oMus').onchange=e=>{S.musica=e.target.checked;musicaLigar();aplicarVolumes();};
  c.querySelector('#oVs').oninput=e=>{S.volSfx=e.target.value/100;aplicarVolumes();};c.querySelector('#oVs').onchange=()=>{if(S.som)SND.compra(3);};
  c.querySelector('#oVm').oninput=e=>{S.volMus=e.target.value/100;musicaLigar();aplicarVolumes();};
  c.querySelector('#oSair').onclick=async()=>{await salvarRemoto(true);salvarLocal();try{await api('POST','/api/sair');}catch(e){}SES=null;UID=null;DONO=false;gravarSessao(null);location.reload();};
+ const ov=c.querySelector('#oVet');if(ov)ov.onclick=()=>{const som=S.som;S=novoEstado();S.som=som;S.arquivo=[{temporada:1,em:new Date().toISOString(),total:5e9,maxLvl:41,tp:[],eq:[],mel:[],st:{taps:9000,cobrados:400,dificeis:30,tempo:20000}}];S.temporada=ECON.TEMPORADA;try{localStorage.removeItem('bnc-t2-'+(UID||'anon'));}catch(e){}recalc();RT.auto=true;novoConsultor();LAB.lab.total=false;LAB.lab.t2visto=0;salvarLocal();fechar();setTimeout(()=>INICIO.fluxo(),200);};
  c.querySelector('#oSim').onclick=async()=>{const som=S.som,mu=S.musica,vs=S.volSfx,vm=S.volMus,rod=S.rodada||0;S=novoEstado();Object.assign(S,{som,musica:mu,volSfx:vs,volMus:vm,rodada:rod});recalc();RT.auto=true;novoConsultor();salvarLocal();
    try{await api('POST','/api/salvar',{estado:serial(),forcar:true});}catch(e){}fechar();};}
 async function abrirRanking(){const c=janela('Ranking','<p class="mini">Carregando…</p>');
@@ -1825,36 +1826,6 @@ async function abrirMandarAviso(){let l=[];try{const r=await api('GET','/api/adm
  c.querySelector('#avEnv').onclick=async()=>{const texto=c.querySelector('#avX').value.trim();if(!texto){c.querySelector('#avSt').textContent='Escreva o aviso.';return;}
   const para=[...c.querySelectorAll('.para input:checked')].map(i=>i.value);const r=await api('POST','/api/admin/aviso',{titulo:c.querySelector('#avT').value,texto,para});c.querySelector('#avSt').textContent=r._st===200?'Aviso mandado. Aparece pra pessoa quando ela abrir o jogo.':(r.erro||'Não consegui mandar.');};}
 
-/* ===================== SERVIDOR FALSO (só no laboratório) =====================
-   Substitui o api() do nuvem.js. Guarda tudo no navegador e simula 14 colegas, para o ranking,
-   o feed do escritório e o login funcionarem dentro do artefato, sem servidor. */
-const FAKE={k:'lab-fakedb-v1',db:null,
- ler(){if(this.db)return this.db;let d=null;try{d=JSON.parse(localStorage.getItem(this.k)||'null');}catch(e){}
-  if(!d){const nomes=['Colega A','Colega B','Colega C','Colega D','Colega E','Colega F','Colega G','Colega H','Colega I','Colega J','Colega K','Colega L','Colega M','Colega N'];
-   d={eu:null,estado:null,bots:nomes.map((n,i)=>({nome:n,total:Math.round(Math.pow(10,3+i*0.45)*(1+Math.random())),nivel:5+i*3})),feed:[],sug:[]};}
-  this.db=d;return d;},
- gravar(){try{localStorage.setItem(this.k,JSON.stringify(this.db));}catch(e){}},
- feed(nome,txt){const d=this.ler();d.feed.unshift({nome,txt,em:new Date().toISOString()});d.feed=d.feed.slice(0,30);this.gravar();},
- bots(){const d=this.ler();d.bots.forEach(b=>{b.total=Math.round(b.total*(1+Math.random()*0.02));if(Math.random()<0.02)b.nivel++;});
-  if(Math.random()<0.25){const b=pick(d.bots);this.feed(b.nome,pick(['resolveu um Fumo difícil no nível '+b.nivel,'pegou uma ideia brilhante','subiu para a Recepção','bateu a meta do dia','fez 3 estrelas no Turno da Copa','achou um item raro na gaveta','deu um golpe no Chefão da Semana']));}
-  this.gravar();}
-};
-async function api(metodo,rota,corpo){const d=FAKE.ler();const ok=o=>Object.assign({_st:200},o||{});
- await new Promise(r=>setTimeout(r,40));
- if(rota==='/api/entrar'){d.eu={id:'lab-eu',nome:(corpo&&corpo.nome)||'Você',admin:true,rodada:0};FAKE.gravar();return ok({token:'lab',eu:d.eu,estado:d.estado,novo:!d.estado});}
- if(rota==='/api/eu'){if(!d.eu)return {_st:401};return ok({eu:d.eu,estado:d.estado});}
- if(rota==='/api/salvar'){d.estado=corpo&&corpo.estado||d.estado;FAKE.gravar();return ok({ok:true});}
- if(rota==='/api/sair'){d.eu=null;FAKE.gravar();return ok({});}
- if(rota==='/api/ranking'||rota==='/api/escritorio'){FAKE.bots();const eu=d.eu?{nome:d.eu.nome,total:Math.floor(S.total||0),nivel:S.maxLvl||1,eu:true}:null;
-  const l=d.bots.map(b=>({nome:b.nome,total:b.total,nivel:b.nivel})).concat(eu?[eu]:[]).sort((a,b)=>b.total-a.total).map((v,i)=>Object.assign(v,{pos:i+1}));
-  const top=l.slice(0,5),minha=eu&&!top.includes(eu)?eu:null;
-  return ok({top,minha,lista:l,online:3+Math.floor(Math.random()*6),feed:d.feed.slice(0,8)});}
- if(rota==='/api/evento'){if(d.eu)FAKE.feed(d.eu.nome,corpo&&corpo.txt||'');return ok({});}
- if(rota==='/api/avisos')return ok({lista:[{id:'lab-1',titulo:'Laboratório',texto:'Esta é uma versão de teste com os modos novos. Toque no botão Prédio (a lâmpada, no topo) para abrir os modos. O primeiro botão, Acesso total, libera tudo e já vem sem limites do dia. Ranking e feed são de colegas simulados.'}]});
- if(rota==='/api/sugestao'){d.sug.push({texto:corpo&&corpo.texto,em:new Date().toISOString()});FAKE.gravar();return ok({});}
- if(rota==='/api/minhas-sugestoes')return ok({lista:d.sug});
- if(rota.startsWith('/api/admin/'))return ok({lista:[],jogadores:[],sugestoes:d.sug,porCons:{},maxSel:{}});
- return ok({});}
 
 /* ===================== LABORATÓRIO (protótipo dos modos novos) =====================
    Núcleo dos ganchos. Os módulos em lab/mods registram coisas aqui. Nada disto vai para o jogo oficial.
