@@ -26,6 +26,9 @@ function log(...a) { console.log('[jogo]', ...a); }
 let db = { jogadores: {}, sugestoes: [], sessoes: {}, avisos: [], migracoes: {} };
 let sha = null, sujo = false, gravando = false;
 
+// No GitHub o arquivo vai comprimido (gzip): 5 a 10 vezes menor, então cada gravação gasta bem menos banda.
+// Quem lê aceita os dois formatos (JSON puro de antes e gzip), então nada se perde na troca.
+function desempacotar(buf) { return (buf.length > 2 && buf[0] === 0x1f && buf[1] === 0x8b) ? zlib.gunzipSync(buf).toString('utf8') : buf.toString('utf8'); }
 async function gh(metodo, extra) {
   const url = 'https://api.github.com/repos/' + GH_REPO + '/contents/' + encodeURI(GH_PATH);
   const r = await fetch(url, Object.assign({ method: metodo, headers: Object.assign({
@@ -40,8 +43,8 @@ async function carregar() {
     if (!r.ok) throw new Error('GitHub GET ' + r.status + ' ' + (await r.text()).slice(0, 200));
     const j = await r.json(); sha = j.sha;
     let txt;
-    if (j.encoding === 'base64' && j.content) txt = Buffer.from(j.content, 'base64').toString('utf8');
-    else { const r2 = await gh('GET', { headers: { Accept: 'application/vnd.github.raw' } }); txt = await r2.text(); }
+    if (j.encoding === 'base64' && j.content) txt = desempacotar(Buffer.from(j.content, 'base64'));
+    else { const r2 = await gh('GET', { headers: { Accept: 'application/vnd.github.raw' } }); txt = desempacotar(Buffer.from(await r2.arrayBuffer())); }
     db = Object.assign(db, JSON.parse(txt || '{}'));
     log('dados restaurados do GitHub:', Object.keys(db.jogadores).length, 'jogadores,', db.sugestoes.length, 'sugestões.');
   } else {
@@ -53,11 +56,12 @@ async function carregar() {
 async function gravar() {
   if (!sujo || gravando) return;
   gravando = true; sujo = false;
+  const lim = Date.now() - 30 * 86400000; for (const k of Object.keys(db.sessoes)) if (Date.parse(db.sessoes[k].em) < lim) delete db.sessoes[k];
   const txt = JSON.stringify(db);
   try {
     if (GH_TOKEN && GH_REPO) {
       for (let tentativa = 0; tentativa < 2; tentativa++) {
-        const body = JSON.stringify({ message: 'jogo ' + agora(), content: Buffer.from(txt).toString('base64'), ...(sha ? { sha } : {}) });
+        const body = JSON.stringify({ message: 'jogo ' + agora(), content: zlib.gzipSync(Buffer.from(txt)).toString('base64'), ...(sha ? { sha } : {}) });
         const r = await gh('PUT', { body, headers: { 'Content-Type': 'application/json' } });
         if (r.ok) { sha = (await r.json()).content.sha; break; }
         if ((r.status === 409 || r.status === 422) && tentativa === 0) {
@@ -74,7 +78,7 @@ async function gravar() {
   gravando = false;
 }
 function mudou() { sujo = true; }
-setInterval(gravar, 45000);
+setInterval(gravar, 600000);
 
 /* ---------------- contas ---------------- */
 function hashPin(pin, sal) { return crypto.scryptSync(String(pin), sal, 32).toString('hex'); }
@@ -102,8 +106,8 @@ const ultimoEvt = new Map();  // id -> ms
 function online() { const agora = Date.now(); let n = 0; for (const t of visto.values()) if (agora - t < 90000) n++; return n; }
 
 /* ---------------- http ---------------- */
-let pagina = null, paginaGz = null;
-function lerPagina() { const a = path.join(__dirname, 'public', 'index.html'); pagina = fs.readFileSync(fs.existsSync(a) ? a : path.join(__dirname, 'index.html')); paginaGz = zlib.gzipSync(pagina); }
+let pagina = null, paginaGz = null, etagPagina = '';
+function lerPagina() { const a = path.join(__dirname, 'public', 'index.html'); pagina = fs.readFileSync(fs.existsSync(a) ? a : path.join(__dirname, 'index.html')); paginaGz = zlib.gzipSync(pagina); etagPagina = '"' + crypto.createHash('sha1').update(pagina).digest('hex').slice(0, 20) + '"'; }
 lerPagina();
 function json(res, cod, obj) { const b = JSON.stringify(obj); res.writeHead(cod, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(b); }
 function corpo(req) {
@@ -155,13 +159,14 @@ const rotas = {
     const e = b.estado; if (!e || typeof e !== 'object' || !e.v) return [400, { erro: 'estado' }];
     if ((+e.rodada || 0) !== (j.rodada || 0)) return [409, { erro: 'zerado', zerado: true, rodada: j.rodada || 0 }];
     if (j.estado && e.t && j.estado.t && e.t < j.estado.t - 1000 && !b.forcar) return [409, { erro: 'antigo', estado: j.estado }];
-    j.estado = e; j.total = Math.floor(+e.total || 0); j.nivel = +e.maxLvl || 1; j.cobrados = (e.st && +e.st.cobrados) || 0; j.em = agora();
+    j.temporada = +(b.temporada || e.temporada) || 1; j.estado = e; j.total = Math.floor(+e.total || 0); j.nivel = +e.maxLvl || 1; j.cobrados = (e.st && +e.st.cobrados) || 0; j.em = agora();
     mudou(); return [200, { ok: true }];
   },
 
   'GET /api/escritorio': async (req) => {
     const eu = quem(req); if (eu) visto.set(eu.id, Date.now());
-    const todos = Object.values(db.jogadores).filter(j => j.total > 0).sort((a, b) => b.total - a.total);
+    const tmp = +(new URL(req.url, 'http://x').searchParams.get('temporada')) || 1;
+    const todos = Object.values(db.jogadores).filter(j => j.total > 0 && (j.temporada || 1) === tmp).sort((a, b) => b.total - a.total);
     const top = todos.slice(0, 5).map((j, i) => ({ pos: i + 1, nome: j.nome, total: j.total, nivel: j.nivel, eu: !!(eu && eu.id === j.id) }));
     let minha = null; if (eu) { const i = todos.findIndex(j => j.id === eu.id); if (i >= 5) minha = { pos: i + 1, nome: eu.nome, total: eu.total, nivel: eu.nivel, eu: true }; }
     return [200, { top, minha, online: online(), feed: feed.slice(-12).reverse() }];
@@ -176,7 +181,8 @@ const rotas = {
   },
   'GET /api/ranking': async (req) => {
     const eu = quem(req);
-    const l = Object.values(db.jogadores).filter(j => j.total > 0).sort((a, b) => b.total - a.total).slice(0, 50)
+    const tmp = +(new URL(req.url, 'http://x').searchParams.get('temporada')) || 1;
+    const l = Object.values(db.jogadores).filter(j => j.total > 0 && (j.temporada || 1) === tmp).sort((a, b) => b.total - a.total).slice(0, 50)
       .map(j => ({ nome: j.nome, total: j.total, nivel: j.nivel, eu: !!(eu && eu.id === j.id) }));
     return [200, { lista: l }];
   },
@@ -255,8 +261,9 @@ const servidor = http.createServer(async (req, res) => {
       const [cod, obj] = await rotas[chave](req, b); return json(res, cod, obj);
     }
     if (req.method === 'GET' && (u.pathname === '/' || u.pathname === '/index.html')) {
+      if (req.headers['if-none-match'] === etagPagina) { res.writeHead(304, { ETag: etagPagina, 'Cache-Control': 'no-cache' }); return res.end(); }
       const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ETag: etagPagina, Vary: 'Accept-Encoding', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
       return res.end(gz ? paginaGz : pagina);
     }
     json(res, 404, { erro: 'não existe' });
